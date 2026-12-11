@@ -11,7 +11,7 @@ import os
 import subprocess
 import sys
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 import make_short as ms
 from make_short import P, SS, W, H, FPS, font, text_center
@@ -42,16 +42,12 @@ CONFIGS = {
         segments=[(439.0, 445.0),   # 학회에 보고해야하나.. / 단체로 멘붕온 교수님들
                   (142.0, 147.5),   # 입시생에게: 너무 빠르게 느껴졌어요 / 그렇게까지 빨리 안 쳐도
                   (155.0, 158.0),   # 예상 못한 혹평에 당황한 스미노
-                  (445.0, 453.0),   # 연주 + 어떤 고등학생이 이렇게 쳐.. / (입시생이라고?)
+                  (445.0, 457.5),   # 연주 + 어떤 고등학생이 이렇게 쳐.. / (입시생이라고?) / 사실 대학원도 이렇게 못 칩니다
                   (821.0, 837.0)],  # 급현타 → 몰래카메라였습니다 → 자동 기립 → 속았어
-        crop_w=1100,
+        crop_w=1180, crop_y=54, crop_h=610, video_top=690, note_y=1330,
         title=("세계 탑 피아니스트가", "입시생인 척 했더니"),
-        notes=[(0.0, 6.0, "교수님들 *단체 멘붕* 온 이유"),
-               (6.0, 14.5, "입시생들에게 *매서운* 심사평"),
-               (14.5, 22.5, "그런데 이 입시생의 *정체*는…"),
-               (22.5, 27.5, "세계 *탑 클래스* 피아니스트 ㅋㅋ"),
-               (27.5, 35.5, "*몰래카메라* 공개 → 자동 기립"),
-               (35.5, 38.5, "여러분도 속았을까요? 👇")],
+        notes=[(39.5, 43.0, "여러분도 *속았을까요?* 👇")],
+        thumb_at=29.5,
         credit="원본: 또모TOWMOO (CC BY) youtu.be/WTPlp90DvM0",
     ),
 }
@@ -60,17 +56,15 @@ CONFIGS = {
 def build_base(c, path):
     segs = c["segments"]
     cw = c["crop_w"]
-    vh = int(round(720 * W / cw / 2) * 2)          # 전경 높이
+    cy, ch = c.get("crop_y", 0), c.get("crop_h", 720)   # 원본의 레터박스 띠 제거
+    vh = int(round(ch * W / cw / 2) * 2)          # 전경 높이
     # 구간마다 따로 잘라 만든 뒤 이어 붙인다 (긴 원본을 통째로 버퍼링하지 않도록)
     pieces = []
     for i, (a, b) in enumerate(segs):
         d = b - a
-        fc = (f"[0:v]crop={cw}:720,split[f][g];"
-              f"[g]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
-              f"boxblur=30:2,eq=brightness=-0.12[bg];"
-              f"[f]scale={W}:{vh}[fg];"
-              f"[bg][fg]overlay=0:(H-h)/2-40,fps={FPS},setsar=1[v];"
-              f"[0:a]afade=t=in:d=0.04,afade=t=out:st={d - 0.05:.2f}:d=0.05,aresample=48000[a]")
+        top = c.get("video_top", 520)
+        fc = (f"[0:v]crop={cw}:{ch}:(in_w-{cw})/2:{cy},scale={W}:{vh},pad={W}:{H}:0:{top}:black,fps={FPS},setsar=1[v];"
+              f"[0:a]afade=t=in:d=0.12,afade=t=out:st={d - 0.12:.2f}:d=0.12,aresample=48000[a]")
         piece = f"{path}.{i}.mp4"
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(a), "-t", f"{d:.3f}",
                         "-i", c["src"], "-filter_complex", fc, "-map", "[v]", "-map", "[a]",
@@ -87,25 +81,60 @@ def build_base(c, path):
     return sum(b - a for a, b in segs)
 
 
+FONT_DIR = os.path.join(ROOT, "fonts")
+_fc = {}
+
+
+def pfont(size, weight="Black"):
+    key = (size, weight)
+    if key not in _fc:
+        _fc[key] = ImageFont.truetype(os.path.join(FONT_DIR, f"Pretendard-{weight}.otf"), int(size * SS))
+    return _fc[key]
+
+
+def center_text(d, y, s, size, fill, stroke=(0, 0, 0), sw=0, weight="Black"):
+    f = pfont(size, weight)
+    bb = d.textbbox((0, 0), s, font=f, stroke_width=int(sw * SS))
+    d.text((W * SS / 2 - (bb[2] - bb[0]) / 2 - bb[0], y * SS), s, font=f, fill=fill,
+           stroke_width=int(sw * SS), stroke_fill=stroke)
+
+
+def rich_line(d, y, s, size, sw=7):
+    """*강조*만 노란색, 나머지 흰색 + 검은 외곽선 (숏츠 대사 자막 스타일)."""
+    parts, hl = [], False
+    for chunk in s.split("*"):
+        if chunk:
+            parts.append((chunk, hl))
+        hl = not hl
+    f = pfont(size)
+    ws = [d.textbbox((0, 0), c, font=f, stroke_width=int(sw * SS))[2] for c, _ in parts]
+    x = W * SS / 2 - sum(ws) / 2
+    for (c, h), w in zip(parts, ws):
+        d.text((x, y * SS), c, font=f, fill=(255, 226, 0) if h else (255, 255, 255),
+               stroke_width=int(sw * SS), stroke_fill=(0, 0, 0))
+        x += w
+
+
 def overlay(c, t):
     img = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     l1, l2 = c["title"]
-    d.rectangle(P(0, 0, W, 330), fill=(0, 0, 0, 255))
-    text_center(d, 540, 70, l1, 76, sw=2.5, stroke=(255, 255, 255))
-    text_center(d, 540, 175, l2, 84, fill=(255, 221, 0), sw=2.5, stroke=(255, 221, 0))
-    for a, b, s in c["notes"]:
+    top = c.get("video_top", 520)
+    # 잘나가는 예능 숏츠 제목: 검정 배경 위 흰 줄 + 노란 줄, 아주 두꺼운 고딕
+    center_text(d, top - 330, l1, 92, (255, 255, 255))
+    center_text(d, top - 205, l2, 104, (255, 226, 0))
+    for a, b, s in c.get("notes", []):
         if a <= t < b:
             p = ms.ease_out_back((t - a) / 0.25)
             emo = None
             for e in ("👍", "👇"):
                 if e in s:
                     emo, s = e, s.replace(" " + e, "")
-            draw_rich(d, 540, 1450, s, 66 * max(0.3, min(1.0, p)))
+            rich_line(d, c.get("note_y", 1390), s, 72 * max(0.3, min(1.0, p)))
             if emo and p > 0.9:
-                em = ms.emoji(emo, 90)
-                img.alpha_composite(em, (int(540 * SS - em.width / 2), int(1560 * SS)))
-    text_center(d, 540, 1850, c["credit"], 26, fill=(220, 220, 220), sw=0)
+                em = ms.emoji(emo, 100)
+                img.alpha_composite(em, (int(540 * SS - em.width / 2), int((c.get("note_y", 1390) + 110) * SS)))
+    center_text(d, 1855, c["credit"], 26, (150, 150, 150), weight="Bold")
     return img.reduce(SS)
 
 
