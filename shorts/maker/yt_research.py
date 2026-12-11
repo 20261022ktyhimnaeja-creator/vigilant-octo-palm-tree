@@ -67,8 +67,11 @@ def parse_views(s):
     return int(n * mult)
 
 
-def search(query, shorts=False):
-    sp = "&sp=EgIYAQ%253D%253D" if shorts else ""  # 4분 미만 필터
+def search(query, shorts=False, cc=False):
+    if cc:
+        sp = "&sp=EgIwAQ%253D%253D"  # 크리에이티브 커먼즈 필터
+    else:
+        sp = "&sp=EgIYAQ%253D%253D" if shorts else ""  # 4분 미만 필터
     url = "https://www.youtube.com/results?search_query=" + urllib.parse.quote(query) + sp
     data = initial_data(fetch(url))
     out, seen = [], set()
@@ -83,7 +86,9 @@ def search(query, shorts=False):
                 id=vid, title=txt(v.get("title")),
                 views=parse_views(txt(v.get("viewCountText"))),
                 channel=txt(v.get("ownerText")), length=txt(v.get("lengthText")),
-                age=txt(v.get("publishedTimeText")), kind="video"))
+                age=txt(v.get("publishedTimeText")), kind="video",
+                snippet=" ".join(txt(x.get("snippetText")) for x in v.get("detailedMetadataSnippets", [])),
+                badges=[b.get("metadataBadgeRenderer", {}).get("label", "") for b in v.get("badges", [])]))
         elif "shortsLockupViewModel" in d:
             v = d["shortsLockupViewModel"]
             ep = v.get("onTap", {}).get("innertubeCommand", {}).get("reelWatchEndpoint", {})
@@ -113,20 +118,21 @@ def fmt(n):
 def main():
     args = sys.argv[1:]
     shorts = "--shorts" in args
+    cc = "--cc" in args
     jpath = None
     if "--json" in args:
         jpath = args[args.index("--json") + 1]
     queries = [a for i, a in enumerate(args) if not a.startswith("--") and (i == 0 or args[i - 1] != "--json")]
     allres = {}
     for q in queries:
-        res = search(q, shorts)
+        res = search(q, shorts, cc)
         allres[q] = res
         views = sorted([r["views"] for r in res if r["views"]], reverse=True)
         top = views[:10]
         med = top[len(top) // 2] if top else 0
         print(f"\n## '{q}'  결과 {len(res)}개 · 상위10 중앙값 {fmt(med)} · 최고 {fmt(views[0] if views else None)}")
         for r in sorted(res, key=lambda r: r["views"] or 0, reverse=True)[:10]:
-            print(f"  {fmt(r['views']):>8}  {r['length']:>6}  {r['title'][:60]}  | {r['channel'][:16]} {r['age']}  [{r['id']}]")
+            print(f"  {fmt(r['views']):>8}  {r['length']:>6}  {r['title'][:60]}  | {r['channel'][:16]} {r['age']}  [{r['id']}] {' '.join(r.get('badges') or [])}")
     if jpath:
         with open(jpath, "w") as f:
             json.dump(allres, f, ensure_ascii=False, indent=1)
