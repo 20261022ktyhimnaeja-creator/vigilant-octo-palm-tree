@@ -54,10 +54,11 @@ CONFIGS = {
         src=os.path.join(ROOT, "../clips/wedding/source.mp4"),
         out=os.path.join(ROOT, "../output/cc_wedding.mp4"),
         # 끊김 없이: 웃긴 고백 한 덩어리 + 아빠에게 하는 말 한 덩어리, 사이만 부드럽게 크로스페이드
-        segments=[(183.3, 195.5),   # (훅) 파란색 돼지저금통… 뚜껑이 너무 잘 열려… ㅋㅋ 거기서 많이 뺐어… 사과할게
+        segments=[(169.4, 171.3),   # (훅) 아 그리고 혜린아
+                  (183.0, 195.5),   # 파란색 돼지저금통… 뚜껑이 너무 잘 열려… ㅋㅋ 거기서 많이 뺐어… 사과할게
                   (231.3, 255.8),   # 아 그리고 아빠…! … 하늘에서 많이 도와줘요
                   (288.0, 294.0)],  # 축사 끝 → 하객 박수 + 눈물 머금은 신부 (말 없음)
-        xfade=0.5,
+        xfade=[0.15, 0.5, 0.5],   # 장면 사이 겹침 길이 (첫 연결은 짧게: "혜린아" 끝이 묻히지 않도록)
         # 원본 아래쪽 자막 줄은 잘라내고(y 0~850만 사용) 같은 말을 큰 자막 하나로만 보여준다
         crop_w=1280, crop_y=0, crop_h=850, video_top=560,
         title=("웃기다가 갑자기 울리는", "친오빠의 결혼식 축사"),
@@ -87,6 +88,14 @@ CONFIGS = {
 }
 
 
+def xf_at(c, i):
+    """i번째 구간 앞 연결부의 크로스페이드 길이 (xfade는 숫자 하나 또는 연결부별 목록)."""
+    xf = c.get("xfade", 0)
+    if isinstance(xf, (list, tuple)):
+        return xf[i - 1] if 0 < i <= len(xf) else 0
+    return xf
+
+
 def build_base(c, path):
     segs = c["segments"]
     cw = c["crop_w"]
@@ -97,7 +106,7 @@ def build_base(c, path):
     for i, (a, b) in enumerate(segs):
         d = b - a
         top = c.get("video_top", 520)
-        xf = c.get("xfade", 0)
+        xf = xf_at(c, 1)
         fin = 0.12 if (i == 0 or not xf) else 0.01
         fout = 0.8 if i == len(segs) - 1 else (0.12 if not xf else 0.01)
         fc = (f"[0:v]crop={cw}:{ch}:(in_w-{cw})/2:{cy},scale={W}:{vh},pad={W}:{H}:0:{top}:black,fps={FPS},setsar=1[v];"
@@ -109,13 +118,14 @@ def build_base(c, path):
                         "-c:a", "aac", "-b:a", "192k", piece], check=True)
         pieces.append(piece)
     lst = path + ".txt"
-    xf = c.get("xfade", 0)
+    xf = xf_at(c, 1)
     if xf and len(pieces) > 1:
         # 장면 사이를 화면·소리 모두 부드럽게 겹쳐서 이어 붙인다
         ins, fc, vprev, aprev, off = [], [], "[0:v]", "[0:a]", 0.0
         for i, p in enumerate(pieces):
             ins += ["-i", p]
         for i in range(1, len(pieces)):
+            xf = xf_at(c, i)
             off += (segs[i - 1][1] - segs[i - 1][0]) - xf
             fc.append(f"{vprev}[{i}:v]xfade=transition=fade:duration={xf}:offset={off:.3f}[v{i}]")
             fc.append(f"{aprev}[{i}:a]acrossfade=d={xf}[a{i}]")
@@ -175,13 +185,13 @@ def rich_line(d, y, s, size, sw=7):
 def src_to_out(c):
     """원본 기준 자막 시간을 결과 영상 시간으로 바꾼다 (크로스페이드 겹침 반영)."""
     if "_caps" not in c:
-        out, off, xf = [], 0.0, c.get("xfade", 0)
+        out, off = [], 0.0
         for i, (sa, sb) in enumerate(c["segments"]):
-            st = off + (xf / 2 if i else 0)        # 겹치는 구간 가운데에서 자막이 바뀌도록
+            st = off + (xf_at(c, i) / 2 if i else 0)        # 겹치는 구간 가운데에서 자막이 바뀌도록
             for a, b, s in c.get("src_captions", []):
                 if sa - 0.05 <= a < sb:
                     out.append((max(st, off + a - sa if a > sa else st), off + min(b, sb) - sa, s))
-            off += (sb - sa) - xf
+            off += (sb - sa) - xf_at(c, i + 1)
         out.sort()
         for k in range(len(out) - 1):              # 다음 자막이 나오면 이전 자막은 바로 사라짐
             out[k] = (out[k][0], min(out[k][1], out[k + 1][0]), out[k][2])
