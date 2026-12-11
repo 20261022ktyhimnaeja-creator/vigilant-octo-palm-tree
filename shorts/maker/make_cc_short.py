@@ -5,10 +5,11 @@
 - 배경은 같은 영상을 흐리게 확대해서 채움
 - 상단 고정 제목, 하단 우리 해설 자막(인물이 하지 않은 말은 넣지 않음), 출처 표기
 
-사용법: python3 make_cc_short.py   (아래 CONFIG 수정)
+사용법: python3 make_cc_short.py [설정이름]   (아래 CONFIGS에 추가)
 """
 import os
 import subprocess
+import sys
 
 from PIL import Image, ImageDraw
 
@@ -33,25 +34,56 @@ CONFIG = dict(
     credit="원본: 발칸여자 한국남자 (CC BY) youtu.be/YgJgppeehCg",
 )
 
+CONFIGS = {
+    "gejang": CONFIG,
+    "towmoo": dict(
+        src=os.path.join(ROOT, "../clips/towmoo/source.mp4"),
+        out=os.path.join(ROOT, "../output/cc_towmoo.mp4"),
+        segments=[(439.0, 445.0),   # 학회에 보고해야하나.. / 단체로 멘붕온 교수님들
+                  (142.0, 147.5),   # 입시생에게: 너무 빠르게 느껴졌어요 / 그렇게까지 빨리 안 쳐도
+                  (155.0, 158.0),   # 예상 못한 혹평에 당황한 스미노
+                  (445.0, 453.0),   # 연주 + 어떤 고등학생이 이렇게 쳐.. / (입시생이라고?)
+                  (821.0, 837.0)],  # 급현타 → 몰래카메라였습니다 → 자동 기립 → 속았어
+        crop_w=1100,
+        title=("세계 탑 피아니스트가", "입시생인 척 했더니"),
+        notes=[(0.0, 6.0, "교수님들 *단체 멘붕* 온 이유"),
+               (6.0, 14.5, "입시생들에게 *매서운* 심사평"),
+               (14.5, 22.5, "그런데 이 입시생의 *정체*는…"),
+               (22.5, 27.5, "세계 *탑 클래스* 피아니스트 ㅋㅋ"),
+               (27.5, 35.5, "*몰래카메라* 공개 → 자동 기립"),
+               (35.5, 38.5, "여러분도 속았을까요? 👇")],
+        credit="원본: 또모TOWMOO (CC BY) youtu.be/WTPlp90DvM0",
+    ),
+}
+
 
 def build_base(c, path):
     segs = c["segments"]
     cw = c["crop_w"]
     vh = int(round(720 * W / cw / 2) * 2)          # 전경 높이
-    parts, labels = [], []
+    # 구간마다 따로 잘라 만든 뒤 이어 붙인다 (긴 원본을 통째로 버퍼링하지 않도록)
+    pieces = []
     for i, (a, b) in enumerate(segs):
-        parts.append(f"[0:v]trim={a}:{b},setpts=PTS-STARTPTS,crop={cw}:720,split[f{i}][g{i}];"
-                     f"[g{i}]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
-                     f"boxblur=30:2,eq=brightness=-0.12[bg{i}];"
-                     f"[f{i}]scale={W}:{vh}[fg{i}];"
-                     f"[bg{i}][fg{i}]overlay=0:(H-h)/2-40,fps={FPS},setsar=1[v{i}];"
-                     f"[0:a]atrim={a}:{b},asetpts=PTS-STARTPTS,afade=t=in:d=0.04,"
-                     f"afade=t=out:st={b - a - 0.05:.2f}:d=0.05[a{i}]")
-        labels.append(f"[v{i}][a{i}]")
-    fc = ";".join(parts) + ";" + "".join(labels) + f"concat=n={len(segs)}:v=1:a=1[v][a]"
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", c["src"], "-filter_complex", fc,
-                    "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-crf", "15", "-preset", "fast",
-                    "-c:a", "aac", "-b:a", "192k", path], check=True)
+        d = b - a
+        fc = (f"[0:v]crop={cw}:720,split[f][g];"
+              f"[g]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
+              f"boxblur=30:2,eq=brightness=-0.12[bg];"
+              f"[f]scale={W}:{vh}[fg];"
+              f"[bg][fg]overlay=0:(H-h)/2-40,fps={FPS},setsar=1[v];"
+              f"[0:a]afade=t=in:d=0.04,afade=t=out:st={d - 0.05:.2f}:d=0.05,aresample=48000[a]")
+        piece = f"{path}.{i}.mp4"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(a), "-t", f"{d:.3f}",
+                        "-i", c["src"], "-filter_complex", fc, "-map", "[v]", "-map", "[a]",
+                        "-c:v", "libx264", "-crf", "15", "-preset", "fast",
+                        "-c:a", "aac", "-b:a", "192k", piece], check=True)
+        pieces.append(piece)
+    lst = path + ".txt"
+    with open(lst, "w") as f:
+        f.writelines(f"file '{p}'\n" for p in pieces)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst,
+                    "-c", "copy", path], check=True)
+    for p in pieces + [lst]:
+        os.remove(p)
     return sum(b - a for a, b in segs)
 
 
@@ -78,7 +110,7 @@ def overlay(c, t):
 
 
 def main():
-    c = CONFIG
+    c = CONFIGS[sys.argv[1]] if len(sys.argv) > 1 else CONFIG
     os.makedirs(os.path.dirname(c["out"]), exist_ok=True)
     base = c["out"] + ".base.mp4"
     build_base(c, base)
@@ -98,7 +130,7 @@ def main():
         ov = overlay(c, n / FPS)
         fr.paste(ov, (0, 0), ov)
         enc.stdin.write(fr.tobytes())
-        if n == int(6.5 * FPS):
+        if n == int(c.get("thumb_at", 6.5) * FPS):
             fr.save(os.path.splitext(c["out"])[0] + "_thumb.png")
         n += 1
     enc.stdin.close()
