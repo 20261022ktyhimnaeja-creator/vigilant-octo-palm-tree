@@ -85,6 +85,19 @@ CONFIGS = {
         thumb_at=30.0,
         credit="원본: Hyerin Cho (CC BY) youtu.be/A2SzVDHF5YE",
     ),
+    "momref": dict(
+        src=os.path.join(ROOT, "../clips/momref/source.mp4"),
+        out=os.path.join(ROOT, "../output/cc_momref.mp4"),
+        # 원본 예능 자막이 이미 크고 화려해서 우리 자막은 따로 넣지 않는다 (중복 방지)
+        segments=[(491.5, 529.9),   # 어머니 의견은? → 게임중독 진짜 위험해요 → 하..어무니 → PC방 한 달
+                                    # → 와이프도 애도 없는데 → 진짜 말랐어 남자가 → 얜 너무 잘 먹는데요?
+                  (543.95, 556.9)], # 제희씨는 어머니랑 술 먹고 잠들었잖아요 → 나.도.잤.는.데 → 알.겠.씁.니.다
+        xfade=0.3,
+        crop_w=1840, crop_y=0, crop_h=1080, video_top=760,
+        title=("여친이랑 싸우다가", "엄마를 판사로 불렀더니"),
+        thumb_at=34.8,
+        credit="원본: 채널주인 부재중 (CC BY) youtu.be/JXed8Z17QXA",
+    ),
 }
 
 
