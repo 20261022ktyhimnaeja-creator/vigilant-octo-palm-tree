@@ -53,33 +53,35 @@ CONFIGS = {
     "wedding": dict(
         src=os.path.join(ROOT, "../clips/wedding/source.mp4"),
         out=os.path.join(ROOT, "../output/cc_wedding.mp4"),
-        segments=[(174.2, 180.5),   # 두 가지만 고백할게 / 넌 어릴 적부터 저축을 참 잘했어
-                  (183.3, 195.5),   # 파란색 돼지저금통… 뚜껑이 너무 잘 열려… ㅋㅋ / 거기서 많이 뺐어… 사과할게
-                  (231.3, 256.0),   # 아 그리고 아빠… 아빠 딸 혜린이가 결혼을 해요 … 하늘에서 많이 도와줘요
-                  (282.5, 289.5)],  # 사랑하는 혜린이와 두형이에게 / 오빠 용준이가
-        crop_w=1400, crop_y=0, crop_h=1080, video_top=560,
+        # 끊김 없이: 웃긴 고백 한 덩어리 + 아빠에게 하는 말 한 덩어리, 사이만 부드럽게 크로스페이드
+        segments=[(169.4, 195.5),   # 아 그리고 혜린아 … 돼지저금통 … 거기서 많이 뺐어… 사과할게
+                  (231.3, 255.8)],  # 아 그리고 아빠…! … 하늘에서 많이 도와줘요
+        xfade=0.5,
+        # 원본 아래쪽 자막 줄은 잘라내고(y 0~850만 사용) 같은 말을 큰 자막 하나로만 보여준다
+        crop_w=1280, crop_y=0, crop_h=850, video_top=560,
         title=("웃기다가 갑자기 울리는", "친오빠의 결혼식 축사"),
-        # 원본에 박힌 자막을 그대로 크게 (말한 그대로, 새 문장 없음) – 결과 영상 기준 시간
-        captions=[(0.0, 1.7, "두 가지만 고백할게"),
-                  (1.7, 6.3, "넌 어릴 적부터 저축을 참 잘했어"),
-                  (6.3, 11.1, "니 방 피아노 위에 *파란색 돼지저금통*…"),
-                  (11.1, 13.2, "그거 뚜껑이 너무 잘 열려…"),
-                  (13.2, 14.3, "*ㅋㅋㅋㅋㅋㅋㅋ*"),
-                  (14.3, 18.5, "거기서 *많이 뺐어…* 사과할게"),
-                  (18.5, 21.7, "아 그리고 *아빠*…!"),
-                  (21.7, 24.7, "오늘 아빠가 가장 아끼고,"),
-                  (24.7, 27.0, "예뻐했고,"),
-                  (27.0, 29.6, "누구보다 사랑했던"),
-                  (29.6, 32.7, "아빠 딸 혜린이가 *결혼을 해요*"),
-                  (32.7, 35.3, "나한테는 안 해줘도 되니까"),
-                  (35.3, 39.5, "아빠 딸 혜린이, 행복하게 잘 살 수 있도록"),
-                  (39.5, 43.2, "*하늘에서* 많이 도와줘요"),
-                  (43.2, 46.0, "사랑하는 혜린이와 두형이에게"),
-                  (46.0, 50.3, "오빠 용준이가")],
-        cap_y=1450,
-        notes=[(46.0, 50.3, "여러분도 *울컥*하셨나요?")],
-        note_y=1640,
-        thumb_at=38.0,
+        # 원본에 박힌 자막 그대로 (말한 그대로, 새 문장 없음) – 원본 기준 시간
+        src_captions=[(169.4, 171.6, "아 그리고 혜린아"),
+                      (171.6, 174.2, "이제 우리 같이 안 사니까"),
+                      (174.2, 176.0, "두 가지만 고백할게"),
+                      (176.0, 180.5, "넌 어릴 적부터 저축을 참 잘했어"),
+                      (180.5, 183.3, "저금통도 많이 모으고"),
+                      (183.3, 188.1, "니 방 피아노 위에 *파란색 돼지저금통*…"),
+                      (188.1, 190.2, "그거 뚜껑이 너무 잘 열려…"),
+                      (190.2, 191.2, "*ㅋㅋㅋㅋㅋㅋㅋ*"),
+                      (191.2, 195.5, "거기서 *많이 뺐어…* 사과할게"),
+                      (231.3, 234.5, "아 그리고 *아빠*…!"),
+                      (234.5, 237.5, "오늘 아빠가 가장 아끼고,"),
+                      (237.5, 239.8, "예뻐했고,"),
+                      (239.8, 242.4, "누구보다 사랑했던"),
+                      (242.4, 245.5, "아빠 딸 혜린이가 *결혼을 해요*"),
+                      (245.5, 248.1, "나한테는 안 해줘도 되니까"),
+                      (248.1, 252.3, "아빠 딸 혜린이, 행복하게 잘 살 수 있도록"),
+                      (252.3, 255.8, "*하늘에서* 많이 도와줘요")],
+        cap_y=1330,
+        notes=[(45.6, 60.0, "여러분도 *울컥*하셨나요?")],
+        note_y=1560,
+        thumb_at=44.0,
         credit="원본: Hyerin Cho (CC BY) youtu.be/A2SzVDHF5YE",
     ),
 }
@@ -95,8 +97,11 @@ def build_base(c, path):
     for i, (a, b) in enumerate(segs):
         d = b - a
         top = c.get("video_top", 520)
+        xf = c.get("xfade", 0)
+        fin = 0.12 if (i == 0 or not xf) else 0.01
+        fout = 0.8 if i == len(segs) - 1 else (0.12 if not xf else 0.01)
         fc = (f"[0:v]crop={cw}:{ch}:(in_w-{cw})/2:{cy},scale={W}:{vh},pad={W}:{H}:0:{top}:black,fps={FPS},setsar=1[v];"
-              f"[0:a]afade=t=in:d=0.12,afade=t=out:st={d - 0.12:.2f}:d=0.12,aresample=48000[a]")
+              f"[0:a]afade=t=in:d={fin},afade=t=out:st={d - fout:.2f}:d={fout},aresample=48000[a]")
         piece = f"{path}.{i}.mp4"
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(a), "-t", f"{d:.3f}",
                         "-i", c["src"], "-filter_complex", fc, "-map", "[v]", "-map", "[a]",
@@ -104,10 +109,26 @@ def build_base(c, path):
                         "-c:a", "aac", "-b:a", "192k", piece], check=True)
         pieces.append(piece)
     lst = path + ".txt"
-    with open(lst, "w") as f:
-        f.writelines(f"file '{p}'\n" for p in pieces)
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst,
-                    "-c", "copy", path], check=True)
+    xf = c.get("xfade", 0)
+    if xf and len(pieces) > 1:
+        # 장면 사이를 화면·소리 모두 부드럽게 겹쳐서 이어 붙인다
+        ins, fc, vprev, aprev, off = [], [], "[0:v]", "[0:a]", 0.0
+        for i, p in enumerate(pieces):
+            ins += ["-i", p]
+        for i in range(1, len(pieces)):
+            off += (segs[i - 1][1] - segs[i - 1][0]) - xf
+            fc.append(f"{vprev}[{i}:v]xfade=transition=fade:duration={xf}:offset={off:.3f}[v{i}]")
+            fc.append(f"{aprev}[{i}:a]acrossfade=d={xf}[a{i}]")
+            vprev, aprev = f"[v{i}]", f"[a{i}]"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *ins, "-filter_complex", ";".join(fc),
+                        "-map", vprev, "-map", aprev, "-c:v", "libx264", "-crf", "15", "-preset", "fast",
+                        "-c:a", "aac", "-b:a", "192k", path], check=True)
+        open(lst, "w").close()
+    else:
+        with open(lst, "w") as f:
+            f.writelines(f"file '{p}'\n" for p in pieces)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst,
+                        "-c", "copy", path], check=True)
     for p in pieces + [lst]:
         os.remove(p)
     return sum(b - a for a, b in segs)
@@ -151,6 +172,23 @@ def rich_line(d, y, s, size, sw=7):
         x += w
 
 
+def src_to_out(c):
+    """원본 기준 자막 시간을 결과 영상 시간으로 바꾼다 (크로스페이드 겹침 반영)."""
+    if "_caps" not in c:
+        out, off, xf = [], 0.0, c.get("xfade", 0)
+        for i, (sa, sb) in enumerate(c["segments"]):
+            st = off + (xf / 2 if i else 0)        # 겹치는 구간 가운데에서 자막이 바뀌도록
+            for a, b, s in c.get("src_captions", []):
+                if sa - 0.05 <= a < sb:
+                    out.append((max(st, off + a - sa if a > sa else st), off + min(b, sb) - sa, s))
+            off += (sb - sa) - xf
+        out.sort()
+        for k in range(len(out) - 1):              # 다음 자막이 나오면 이전 자막은 바로 사라짐
+            out[k] = (out[k][0], min(out[k][1], out[k + 1][0]), out[k][2])
+        c["_caps"] = out
+    return c["_caps"]
+
+
 def overlay(c, t):
     img = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -159,7 +197,7 @@ def overlay(c, t):
     # 잘나가는 예능 숏츠 제목: 검정 배경 위 흰 줄 + 노란 줄, 아주 두꺼운 고딕
     center_text(d, top - 330, l1, 92, (255, 255, 255))
     center_text(d, top - 205, l2, 104, (255, 226, 0))
-    for a, b, s in c.get("captions", []):
+    for a, b, s in c.get("captions", []) + src_to_out(c):
         if a <= t < b:
             p = min(1.0, (t - a) / 0.08)           # 짧게 톡 튀어나오는 정도만
             rich_line(d, c.get("cap_y", 1450), s, 70 * (0.9 + 0.1 * p), sw=8)
