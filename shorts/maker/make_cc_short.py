@@ -50,6 +50,38 @@ CONFIGS = {
         thumb_at=29.5,
         credit="원본: 또모TOWMOO (CC BY) youtu.be/WTPlp90DvM0",
     ),
+    "wedding": dict(
+        src=os.path.join(ROOT, "../clips/wedding/source.mp4"),
+        out=os.path.join(ROOT, "../output/cc_wedding.mp4"),
+        segments=[(174.2, 180.5),   # 두 가지만 고백할게 / 넌 어릴 적부터 저축을 참 잘했어
+                  (183.3, 195.5),   # 파란색 돼지저금통… 뚜껑이 너무 잘 열려… ㅋㅋ / 거기서 많이 뺐어… 사과할게
+                  (231.3, 256.0),   # 아 그리고 아빠… 아빠 딸 혜린이가 결혼을 해요 … 하늘에서 많이 도와줘요
+                  (282.5, 289.5)],  # 사랑하는 혜린이와 두형이에게 / 오빠 용준이가
+        crop_w=1400, crop_y=0, crop_h=1080, video_top=560,
+        title=("웃기다가 갑자기 울리는", "친오빠의 결혼식 축사"),
+        # 원본에 박힌 자막을 그대로 크게 (말한 그대로, 새 문장 없음) – 결과 영상 기준 시간
+        captions=[(0.0, 1.7, "두 가지만 고백할게"),
+                  (1.7, 6.3, "넌 어릴 적부터 저축을 참 잘했어"),
+                  (6.3, 11.1, "니 방 피아노 위에 *파란색 돼지저금통*…"),
+                  (11.1, 13.2, "그거 뚜껑이 너무 잘 열려…"),
+                  (13.2, 14.3, "*ㅋㅋㅋㅋㅋㅋㅋ*"),
+                  (14.3, 18.5, "거기서 *많이 뺐어…* 사과할게"),
+                  (18.5, 21.7, "아 그리고 *아빠*…!"),
+                  (21.7, 24.7, "오늘 아빠가 가장 아끼고,"),
+                  (24.7, 27.0, "예뻐했고,"),
+                  (27.0, 29.6, "누구보다 사랑했던"),
+                  (29.6, 32.7, "아빠 딸 혜린이가 *결혼을 해요*"),
+                  (32.7, 35.3, "나한테는 안 해줘도 되니까"),
+                  (35.3, 39.5, "아빠 딸 혜린이, 행복하게 잘 살 수 있도록"),
+                  (39.5, 43.2, "*하늘에서* 많이 도와줘요"),
+                  (43.2, 46.0, "사랑하는 혜린이와 두형이에게"),
+                  (46.0, 50.3, "오빠 용준이가")],
+        cap_y=1450,
+        notes=[(46.0, 50.3, "여러분도 *울컥*하셨나요?")],
+        note_y=1640,
+        thumb_at=38.0,
+        credit="원본: Hyerin Cho (CC BY) youtu.be/A2SzVDHF5YE",
+    ),
 }
 
 
@@ -108,6 +140,10 @@ def rich_line(d, y, s, size, sw=7):
         hl = not hl
     f = pfont(size)
     ws = [d.textbbox((0, 0), c, font=f, stroke_width=int(sw * SS))[2] for c, _ in parts]
+    if sum(ws) > 1000 * SS:                       # 화면 폭을 넘으면 글자 크기를 줄인다
+        size = size * 1000 * SS / sum(ws)
+        f = pfont(round(size))
+        ws = [d.textbbox((0, 0), c, font=f, stroke_width=int(sw * SS))[2] for c, _ in parts]
     x = W * SS / 2 - sum(ws) / 2
     for (c, h), w in zip(parts, ws):
         d.text((x, y * SS), c, font=f, fill=(255, 226, 0) if h else (255, 255, 255),
@@ -123,6 +159,10 @@ def overlay(c, t):
     # 잘나가는 예능 숏츠 제목: 검정 배경 위 흰 줄 + 노란 줄, 아주 두꺼운 고딕
     center_text(d, top - 330, l1, 92, (255, 255, 255))
     center_text(d, top - 205, l2, 104, (255, 226, 0))
+    for a, b, s in c.get("captions", []):
+        if a <= t < b:
+            p = min(1.0, (t - a) / 0.08)           # 짧게 톡 튀어나오는 정도만
+            rich_line(d, c.get("cap_y", 1450), s, 70 * (0.9 + 0.1 * p), sw=8)
     for a, b, s in c.get("notes", []):
         if a <= t < b:
             p = ms.ease_out_back((t - a) / 0.25)
