@@ -134,8 +134,9 @@ def main(name):
     # 유튜브 설명란용 챕터(타임스탬프) 목록
     chap = c["out"].replace(".mp4", "_chapters.txt")
     with open(chap, "w") as f:
-        f.write("00:00 인트로\n")
-        for s, n in chapter_starts:
+        pass  # 유튜브 챕터는 00:00 시작 + 10초 이상이어야 해서 인트로는 첫 챕터에 포함
+        for k, (s, n) in enumerate(chapter_starts):
+            s = 0 if k == 0 else s
             f.write(f"{int(s // 60):02d}:{int(s % 60):02d} {n[3:] if n[1] == '.' else n}\n")
         f.write("\n영상 출처 (CC BY):\n")
         f.writelines(f"- {ch['credit']}\n" for ch in c["chapters"])
