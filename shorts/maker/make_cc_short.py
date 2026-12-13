@@ -128,6 +128,21 @@ CONFIGS = {
         thumb_at=16.4,
         credit="원본: 쿠키커플 (CC BY) youtu.be/L3wujHsWQC4",
     ),
+    "icecream_picnic": dict(
+        src=os.path.join(ROOT, "../clips/icecream/source.mp4"),
+        out=os.path.join(ROOT, "../output/cc_icecream_picnic.mp4"),
+        # 원본 예능 자막이 커서 우리 자막은 넣지 않는다
+        segments=[(112.0, 147.2),   # 뺨 맞음 → 정적 → 형 아이스크림 먹을래? → 현타 → 빨리 잡아 → 아 말렸다
+                  (147.8, 159.6),   # 여기 뭐 묻었는데? → 눈 뜨고 콘 베임 → 뽕~
+                  (162.0, 172.5)],  # 사실 촬영한거라서 → 장난이었어요 → 확실히 걸렸습니다
+        xfade=0.3,
+        crop_w=1840, crop_y=0, crop_h=1080, video_top=640,
+        style="picnic", bg="white", accent=(255, 40, 120),
+        title=("여친한테 뺨 맞은 사람한테도", "터키아이스크림 장난칠까?ㅋㅋ"),
+        video_by="채널주인 부재중",
+        thumb_at=1.5,
+        credit="원본: 채널주인 부재중 (CC BY) youtu.be/ckTHSO6LIE4",
+    ),
 }
 
 
