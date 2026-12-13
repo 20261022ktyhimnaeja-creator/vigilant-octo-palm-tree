@@ -98,6 +98,19 @@ CONFIGS = {
         thumb_at=34.8,
         credit="원본: 채널주인 부재중 (CC BY) youtu.be/JXed8Z17QXA",
     ),
+    "momref_picnic": dict(
+        src=os.path.join(ROOT, "../clips/momref/source.mp4"),
+        out=os.path.join(ROOT, "../output/cc_momref_picnic.mp4"),
+        segments=[(491.5, 529.9), (543.95, 556.9)],
+        xfade=0.3,
+        crop_w=1840, crop_y=0, crop_h=1080, video_top=640,
+        style="picnic", bg="white", accent=(255, 40, 120),
+        title=("여친이랑 싸우다가", "엄마를 판사로 불렀더니ㅋㅋ"),
+        comment=None,                 # 원본 영상의 실제 댓글을 받으면 (좋아요, "내용")으로 넣는다
+        video_by="채널주인 부재중",
+        thumb_at=34.8,
+        credit="원본: 채널주인 부재중 (CC BY) youtu.be/JXed8Z17QXA",
+    ),
 }
 
 
@@ -114,6 +127,7 @@ def build_base(c, path):
     cw = c["crop_w"]
     cy, ch = c.get("crop_y", 0), c.get("crop_h", 720)   # 원본의 레터박스 띠 제거
     vh = int(round(ch * W / cw / 2) * 2)          # 전경 높이
+    c["_vh"] = vh
     # 구간마다 따로 잘라 만든 뒤 이어 붙인다 (긴 원본을 통째로 버퍼링하지 않도록)
     pieces = []
     for i, (a, b) in enumerate(segs):
@@ -122,7 +136,7 @@ def build_base(c, path):
         xf = xf_at(c, 1)
         fin = 0.12 if (i == 0 or not xf) else 0.01
         fout = 0.8 if i == len(segs) - 1 else (0.12 if not xf else 0.01)
-        fc = (f"[0:v]crop={cw}:{ch}:(in_w-{cw})/2:{cy},scale={W}:{vh},pad={W}:{H}:0:{top}:black,fps={FPS},setsar=1[v];"
+        fc = (f"[0:v]crop={cw}:{ch}:(in_w-{cw})/2:{cy},scale={W}:{vh},pad={W}:{H}:0:{top}:{c.get('bg', 'black')},fps={FPS},setsar=1[v];"
               f"[0:a]afade=t=in:d={fin},afade=t=out:st={d - fout:.2f}:d={fout},aresample=48000[a]")
         piece = f"{path}.{i}.mp4"
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(a), "-t", f"{d:.3f}",
@@ -168,9 +182,13 @@ def pfont(size, weight="Black"):
     return _fc[key]
 
 
-def center_text(d, y, s, size, fill, stroke=(0, 0, 0), sw=0, weight="Black"):
+def center_text(d, y, s, size, fill, stroke=(0, 0, 0), sw=0, weight="Black", maxw=1010):
     f = pfont(size, weight)
     bb = d.textbbox((0, 0), s, font=f, stroke_width=int(sw * SS))
+    if bb[2] - bb[0] > maxw * SS:                 # 화면 폭을 넘으면 줄인다
+        size = size * maxw * SS / (bb[2] - bb[0])
+        f = pfont(round(size), weight)
+        bb = d.textbbox((0, 0), s, font=f, stroke_width=int(sw * SS))
     d.text((W * SS / 2 - (bb[2] - bb[0]) / 2 - bb[0], y * SS), s, font=f, fill=fill,
            stroke_width=int(sw * SS), stroke_fill=stroke)
 
@@ -217,9 +235,15 @@ def overlay(c, t):
     d = ImageDraw.Draw(img)
     l1, l2 = c["title"]
     top = c.get("video_top", 520)
-    # 잘나가는 예능 숏츠 제목: 검정 배경 위 흰 줄 + 노란 줄, 아주 두꺼운 고딕
-    center_text(d, top - 330, l1, 92, (255, 255, 255))
-    center_text(d, top - 205, l2, 104, (255, 226, 0))
+    if c.get("style") == "picnic":
+        # 예능 클립 채널 스타일: 흰 배경 + 검정 첫 줄 + 컬러(두꺼운 테두리) 둘째 줄, ㅋㅋ로 끝
+        center_text(d, top - 300, l1, 88, (17, 17, 17))
+        center_text(d, top - 185, l2, 100, c.get("accent", (255, 40, 120)), sw=7)
+        picnic_bottom(c, d)
+    else:
+        # 잘나가는 예능 숏츠 제목: 검정 배경 위 흰 줄 + 노란 줄, 아주 두꺼운 고딕
+        center_text(d, top - 330, l1, 92, (255, 255, 255))
+        center_text(d, top - 205, l2, 104, (255, 226, 0))
     for a, b, s in c.get("captions", []) + src_to_out(c):
         if a <= t < b:
             p = min(1.0, (t - a) / 0.08)           # 짧게 톡 튀어나오는 정도만
@@ -237,6 +261,24 @@ def overlay(c, t):
                 img.alpha_composite(em, (int(540 * SS - em.width / 2), int((c.get("note_y", 1390) + 110) * SS)))
     center_text(d, 1855, c["credit"], 26, (150, 150, 150), weight="Bold")
     return img.reduce(SS)
+
+
+def picnic_bottom(c, d):
+    """영상 아래: (있으면) 원본 영상의 실제 댓글 캡처 박스 + 'video by 원본채널'."""
+    y = c.get("video_top", 520) + c["_vh"] + 40
+    cm = c.get("comment")                         # (좋아요 수, 댓글 내용) – 원본 영상의 실제 댓글만
+    if cm:
+        likes, text = cm
+        x0, x1, h = 60, 1020, 210
+        d.rounded_rectangle((x0 * SS, y * SS, x1 * SS, (y + h) * SS), radius=28 * SS, fill=(242, 242, 242))
+        d.ellipse(((x0 + 30) * SS, (y + 30) * SS, (x0 + 90) * SS, (y + 90) * SS), fill=(190, 190, 190))
+        d.rounded_rectangle(((x0 + 110) * SS, (y + 42) * SS, (x0 + 330) * SS, (y + 74) * SS),
+                            radius=10 * SS, fill=(205, 205, 205))   # 작성자 이름은 가림
+        f = pfont(42, "Bold")
+        d.text(((x0 + 110) * SS, (y + 100) * SS), text, font=f, fill=(25, 25, 25))
+        d.text(((x0 + 110) * SS, (y + 160) * SS), f"👍 {likes}", font=pfont(30, "Bold"), fill=(110, 110, 110))
+        y += h + 50
+    center_text(d, y + 10, f"video by {c['video_by']}", 40, (120, 120, 120), weight="ExtraBold")
 
 
 def main():
