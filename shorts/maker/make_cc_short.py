@@ -421,6 +421,103 @@ CONFIGS = {
         thumb_at=52.0,
         credit="원본: SBS Radio 에라오 (CC BY) youtu.be/v11fZ9ANLKA",
     ),
+    "kb6_picnic": dict(
+        src=os.path.join(ROOT, "../clips/kb_dindin/src.mp4"),
+        out=os.path.join(ROOT, "../output/cc_kb6_picnic.mp4"),
+        # 질문으로 시작 → 성대모사 → 반전(시킨 사람이 영화를 안 봄)
+        segments=[(1189.9, 1234.7)],
+        crop_x=0, crop_w=1720, crop_y=0, crop_h=1000, video_top=620, cap_y=1130,
+        style="picnic", bg="white", accent=(255, 40, 120),
+        title=("엄태구 성대모사 시킨 딘딘", "시킨 이유가 황당ㅋㅋ"),
+        src_captions=[(1190.0, 1191.3, "*낙원의 밤 어떻게 보셨어요?*"),
+                      (1192.5, 1196.0, "엄태구 님 성대모사 연습 시작했습니다"),
+                      (1196.6, 1197.5, "*좋습니다*"),
+                      (1197.7, 1199.3, "*아직 공개는 안 되나요?*"),
+                      (1199.5, 1201.5, "안 비슷한데 한번 해보겠습니다"),
+                      (1203.6, 1206.0, "\"안녕하십니까… 엄태구입니다\""),
+                      (1209.0, 1211.3, "*느낌 있다*"),
+                      (1211.4, 1213.5, "\"찬물 좀 끼얹고 오겠습니다\""),
+                      (1214.6, 1216.6, "*사실 왜 시켰냐면*"),
+                      (1216.6, 1219.2, "*낙원의 밤 안 봤어요 제가*"),
+                      (1219.4, 1222.5, "*그래서 몰라서 그냥 시켰어요ㅋㅋ*"),
+                      (1223.5, 1225.5, "\"찬물 좀 끼얹고 오겠습니다\""),
+                      (1227.1, 1228.9, "*이게 난리 나는 파트구나?*"),
+                      (1229.1, 1230.0, "아니요"),
+                      (1230.4, 1232.6, "아는 사람들만 아는 파트"),
+                      (1232.8, 1234.7, "*몰라서 이거 봐야겠네ㅋㅋ*")],
+        video_by="SBS 딘딘의 뮤직하이",
+        thumb_at=14.0,
+        credit="원본: SBS Radio 에라오 (CC BY) youtu.be/StzNcsBkme0",
+    ),
+    "kb7_picnic": dict(
+        src=os.path.join(ROOT, "../clips/kb_dindin/src.mp4"),
+        out=os.path.join(ROOT, "../output/cc_kb7_picnic.mp4"),
+        # 이창호 썰(밑밥) → 곽범 썰 → 펀치라인 맨 끝
+        segments=[(491.9, 504.7), (513.6, 557.4)],
+        xfade=0.3,
+        crop_x=0, crop_w=1720, crop_y=0, crop_h=1000, video_top=620, cap_y=1130,
+        style="picnic", bg="white", accent=(255, 40, 120),
+        title=("삥 뜯긴 썰 풀다가", "곽범 썰이 레전드ㅋㅋ"),
+        src_captions=[(492.0, 494.1, "[이창호] 14살 때 삥을 뜯겼는데"),
+                      (494.1, 499.0, "어묵 먹는 데서 형들 4명이…"),
+                      (500.1, 503.6, "\"이거 엄마 약값이에요\" 거짓말까지 했는데"),
+                      (503.6, 504.7, "[곽범] 저랑 겹치네요"),
+                      (513.6, 517.3, "*그럼 곽범 씨도 삥 뜯기신 적이?*"),
+                      (518.2, 521.4, "*BBING ㅋㅋ*"),
+                      (521.5, 524.4, "저도 대형 옷가게에 갔는데"),
+                      (524.5, 525.9, "*동대문 쪽?*"),
+                      (526.0, 528.5, "전주에서 제일 크다는 데 갔는데"),
+                      (528.5, 531.2, "화장실로 들어가라 해서 갔더니"),
+                      (531.2, 534.3, "친구랑 칸을 나눠 들어가게 하더니"),
+                      (534.3, 538.6, "옷을 다 벗겨서 밖에다 던져놓더라고요"),
+                      (538.9, 541.8, "옷 입는 동안 도망가려고"),
+                      (542.2, 546.5, "저도 그때 \"이거 어머니 약값이에요\""),
+                      (547.2, 550.4, "*되게 지능범이시네요*"),
+                      (550.5, 553.8, "근데 깜짝 놀란 게 \"이 정도면 드려야 된다\""),
+                      (553.9, 557.4, "이 정도 노력하는 거면 드리는 게 맞다 해서 드렸습니다ㅋㅋ")],
+        video_by="SBS 딘딘의 뮤직하이",
+        thumb_at=34.0,
+        credit="원본: SBS Radio 에라오 (CC BY) youtu.be/StzNcsBkme0",
+    ),
+    "kb8_picnic": dict(
+        # 성대모사 랭킹: 가장 센 것(본인 앞에서 한 신구)을 마지막에
+        sources=dict(dd=dict(src=os.path.join(ROOT, "../clips/kb_dindin/src.mp4"),
+                             crop_x=0, crop_w=1720, crop_y=0, crop_h=1000),
+                     iv=dict(src=os.path.join(ROOT, "../clips/kb_interview/src.mp4"),
+                             crop_w=1428, crop_y=0, crop_h=830)),
+        src=os.path.join(ROOT, "../clips/kb_dindin/src.mp4"),
+        out=os.path.join(ROOT, "../output/cc_kb8_picnic.mp4"),
+        segments=[(1199.4, 1213.6, "dd"), (1063.3, 1079.2, "dd"), (328.9, 336.5, "iv"), (306.1, 328.4, "iv")],
+        seg_badges=["4위 엄태구", "3위 이경영", "2위 최민식", "1위 신구"],
+        xfade=0.3,
+        crop_x=0, crop_w=1720, crop_y=0, crop_h=1000, video_top=620, cap_y=1130,
+        style="picnic", bg="white", accent=(255, 40, 120),
+        title=("곽범 성대모사 랭킹", "1위는 본인 앞에서 함ㅋㅋ"),
+        src_captions=[(1199.5, 1201.5, "안 비슷한데 한번 해보겠습니다", "dd"),
+                      (1203.6, 1206.0, "\"안녕하십니까… 엄태구입니다\"", "dd"),
+                      (1209.0, 1211.3, "*느낌 있다*", "dd"),
+                      (1211.4, 1213.6, "\"찬물 좀 끼얹고 오겠습니다\"", "dd"),
+                      (1063.4, 1068.6, "*이경영 씨 성대모사 한번 해주시면*", "dd"),
+                      (1069.8, 1071.6, "\"재밌구만, 재밌어\"", "dd"),
+                      (1072.6, 1075.3, "\"내가 오죽하면 딘딘 라디오까지 나왔겠어\"", "dd"),
+                      (1076.6, 1079.2, "\"매주 이 시간에 고정, 진행시켜\"", "dd"),
+                      (329.0, 330.0, "*또 다른 거?*", "iv"),
+                      (330.0, 331.6, "최민식 선생님", "iv"),
+                      (331.7, 332.5, "*얼마든지 하시죠*", "iv"),
+                      (332.5, 336.5, "(최민식 성대모사)", "iv"),
+                      (306.2, 308.9, "*곽범 씨 하면 루머가 돌았죠?*", "iv"),
+                      (309.0, 311.5, "*사람을 집어삼킨 것 아니냐는 소문*", "iv"),
+                      (311.5, 317.2, "*어떤 사람을 집어삼켰는지 들어보고 싶어요*", "iv"),
+                      (317.2, 318.5, "신구 선생님이요", "iv"),
+                      (318.5, 319.8, "*어? 신구 선생님?*", "iv"),
+                      (319.9, 321.8, "실제로 신구 선생님 앞에서 했었습니다", "iv"),
+                      (321.8, 324.8, "(신구 성대모사)", "iv"),
+                      (324.8, 326.7, "이걸 했더니 신구 선생님께서", "iv"),
+                      (326.7, 328.4, "\"뭐라고?\" ㅋㅋ", "iv")],
+        video_by="SBS 딘딘의 뮤직하이 · 장르가 머니?",
+        thumb_at=56.0,
+        credit="원본: SBS Radio 에라오 youtu.be/StzNcsBkme0 · 장르가 머니? youtu.be/DiL0kcH61XM (CC BY)",
+    ),
     "kb2_picnic": dict(
         src=os.path.join(ROOT, "../clips/kb_cultwo2/src.mp4"),
         out=os.path.join(ROOT, "../output/cc_kb2_picnic.mp4"),
@@ -515,17 +612,20 @@ def build_base(c, path):
     c["_vh"] = vh
     # 구간마다 따로 잘라 만든 뒤 이어 붙인다 (긴 원본을 통째로 버퍼링하지 않도록)
     pieces = []
-    for i, (a, b) in enumerate(segs):
+    for i, seg in enumerate(segs):
+        a, b = seg[0], seg[1]
         d = b - a
+        sc = dict(c, **c["sources"][seg[2]]) if len(seg) > 2 else c   # 구간마다 다른 원본(랭킹 모음)
+        cw, cy, ch = sc["crop_w"], sc.get("crop_y", 0), sc.get("crop_h", 720)
         top = c.get("video_top", 520)
         xf = xf_at(c, 1)
         fin = 0.12 if (i == 0 or not xf) else 0.01
         fout = 0.8 if i == len(segs) - 1 else (0.12 if not xf else 0.01)
-        fc = (f"[0:v]crop={cw}:{ch}:{c.get('crop_x', '(in_w-' + str(cw) + ')/2')}:{cy},scale={W}:{vh},pad={W}:{H}:0:{top}:{c.get('bg', 'black')},fps={FPS},setsar=1[v];"
+        fc = (f"[0:v]crop={cw}:{ch}:{sc.get('crop_x', '(in_w-' + str(cw) + ')/2')}:{cy},scale={W}:{vh},pad={W}:{H}:0:{top}:{c.get('bg', 'black')},fps={FPS},setsar=1[v];"
               f"[0:a]afade=t=in:d={fin},afade=t=out:st={d - fout:.2f}:d={fout},aresample=48000[a]")
         piece = f"{path}.{i}.mp4"
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(a), "-t", f"{d:.3f}",
-                        "-i", c["src"], "-filter_complex", fc, "-map", "[v]", "-map", "[a]",
+                        "-i", sc["src"], "-filter_complex", fc, "-map", "[v]", "-map", "[a]",
                         "-c:v", "libx264", "-crf", "15", "-preset", "fast",
                         "-c:a", "aac", "-b:a", "192k", piece], check=True)
         pieces.append(piece)
@@ -553,7 +653,7 @@ def build_base(c, path):
                         "-c", "copy", path], check=True)
     for p in pieces + [lst]:
         os.remove(p)
-    return sum(b - a for a, b in segs)
+    return sum(sg[1] - sg[0] for sg in segs)
 
 
 FONT_DIR = os.path.join(ROOT, "fonts")
@@ -602,9 +702,16 @@ def src_to_out(c):
     """원본 기준 자막 시간을 결과 영상 시간으로 바꾼다 (크로스페이드 겹침 반영)."""
     if "_caps" not in c:
         out, off = [], 0.0
-        for i, (sa, sb) in enumerate(c["segments"]):
+        for i, seg in enumerate(c["segments"]):
+            sa, sb = seg[0], seg[1]
+            key = seg[2] if len(seg) > 2 else None
             st = off + (xf_at(c, i) / 2 if i else 0)        # 겹치는 구간 가운데에서 자막이 바뀌도록
-            for a, b, s in c.get("src_captions", []):
+            if i < len(c.get("seg_badges", [])):
+                c.setdefault("_badges", []).append((off, off + sb - sa, c["seg_badges"][i]))
+            for cap in c.get("src_captions", []):
+                a, b, s = cap[:3]
+                if len(cap) > 3 and cap[3] != key:
+                    continue
                 if sa - 0.05 <= a < sb:
                     out.append((max(st, off + a - sa if a > sa else st), off + min(b, sb) - sa, s))
             off += (sb - sa) - xf_at(c, i + 1)
@@ -633,6 +740,14 @@ def overlay(c, t):
         if a <= t < b:
             p = min(1.0, (t - a) / 0.08)           # 짧게 톡 튀어나오는 정도만
             rich_line(d, c.get("cap_y", 1450), s, 70 * (0.9 + 0.1 * p), sw=8)
+    for a, b, s in c.get("_badges", []):
+        if a <= t < b and s:                       # 랭킹 순위 배지 (영상 왼쪽 위)
+            f = pfont(64)
+            bb = d.textbbox((0, 0), s, font=f)
+            x0, y0 = 30 * SS, (top + 24) * SS
+            d.rounded_rectangle((x0, y0, x0 + bb[2] + 56 * SS, y0 + 100 * SS), radius=22 * SS,
+                                fill=c.get("accent", (255, 40, 120)), outline=(255, 255, 255), width=5 * SS)
+            d.text((x0 + 28 * SS - bb[0], y0 + 50 * SS - (bb[1] + bb[3]) / 2), s, font=f, fill=(255, 255, 255))
     for a, b, s in c.get("notes", []):
         if a <= t < b:
             p = ms.ease_out_back((t - a) / 0.25)
