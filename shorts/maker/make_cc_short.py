@@ -111,6 +111,23 @@ CONFIGS = {
         thumb_at=34.8,
         credit="원본: 채널주인 부재중 (CC BY) youtu.be/JXed8Z17QXA",
     ),
+    "pringles_picnic": dict(
+        src=os.path.join(ROOT, "../clips/pringles/source.mp4"),
+        out=os.path.join(ROOT, "../output/cc_pringles_picnic.mp4"),
+        # 원본 자막(한/일)이 이미 크게 있어서 우리 자막은 넣지 않는다
+        segments=[(320.0, 330.0),   # ? 습기제거제야? 바닥에 제습제가 있는데? 물기가 있어
+                  (336.8, 346.5),   # 에? … 뭐여 이거!!!! 어떻게 된거?
+                  (359.3, 368.0),   # 후레쉬를 켰다ㅋㅋ 뭐야!!? 무서워
+                  (373.4, 381.5),   # 접혀있어서 잘 모르겠어 / 달팽이같은데? / 달팽이ㅋㅋ
+                  (396.3, 409.0)],  # 이게 뭐야 자기? 새로운 프링글스야 / 매운 맛이야? ㅋㅋ / 엄청 무서웠어
+        xfade=0.3,
+        crop_w=1840, crop_y=0, crop_h=1080, video_top=640,
+        style="picnic", bg="white", accent=(255, 40, 120),
+        title=("여친 프링글스 통에", "몰래 장난감 넣어놨더니ㅋㅋ"),
+        video_by="쿠키커플",
+        thumb_at=16.4,
+        credit="원본: 쿠키커플 (CC BY) youtu.be/L3wujHsWQC4",
+    ),
 }
 
 
