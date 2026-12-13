@@ -175,6 +175,41 @@ CONFIGS = {
         thumb_at=40.0,
         credit="원본: SEVENTEEN (CC BY) youtu.be/mA8O4AOILjA",
     ),
+    "jiyeeun_picnic": dict(
+        src=os.path.join(ROOT, "../clips/jiyeeun/source.mp4"),
+        out=os.path.join(ROOT, "../output/cc_jiyeeun_picnic.mp4"),
+        segments=[(104.6, 131.4),   # 사탕 소개 → 마이크 켜진 거 알고 난리 → 꺼져 있는 줄 알았네
+                  (210.5, 217.0),   # 역시 배우 딕션 → 이게 뭐라고 이렇게 떨려
+                  (246.4, 259.0)],  # 치킨마루 신메뉴 버벅 → 아 미쳤나봐 → 왜 호들갑이야
+        xfade=0.3,
+        crop_x=0, crop_w=1650, crop_y=0, crop_h=1080, video_top=620,   # 오른쪽 채팅창은 잘라냄
+        style="picnic", bg="white", accent=(255, 40, 120),
+        title=("마이크 꺼진 줄 알았던 지예은", "방송 중인 거 알고 난리남ㅋㅋ"),
+        cap_y=1215,
+        # 대사는 음성 인식으로 받아 적은 것
+        src_captions=[(104.9, 106.8, "이거 운전할 때 직빵인데"),
+                      (106.8, 109.0, "혼자 드시지 마시기 바랍니다"),
+                      (110.1, 111.9, "아는 사람 많아요"),
+                      (112.4, 114.0, "아는 사람 많다고"),
+                      (117.9, 119.4, "어 이거 들리나 봐"),
+                      (119.4, 121.2, "*어떡해*"),
+                      (121.8, 123.3, "와 봤잖아"),
+                      (124.2, 125.8, "들리는지 몰랐어요"),
+                      (125.8, 128.0, "*어머 어떡해*"),
+                      (129.3, 131.4, "*나 이거 꺼져 있는 줄 알았네*"),
+                      (210.6, 212.2, "역시 배우 딕션"),
+                      (212.3, 214.9, "그 주말 거였구요 평일 거"),
+                      (215.0, 217.0, "*이게 뭐라고 이렇게 떨려*"),
+                      (246.5, 248.7, "잘 시킬 치킨마루에서 신메뉴"),
+                      (248.8, 252.9, "잘… 시킬… 치킨마루에서 신메뉴 식…"),
+                      (253.0, 253.9, "에이"),
+                      (254.0, 255.8, "*아 미쳤나봐*"),
+                      (255.9, 257.9, "이거 붙여서 하면 돼"),
+                      (258.0, 259.0, "왜 호들갑이야")],
+        video_by="배성재의 텐 (SBS)",
+        thumb_at=20.0,
+        credit="원본: 배성재의 텐 (CC BY) youtu.be/C5pPuxrJ3c4",
+    ),
 }
 
 
@@ -200,7 +235,7 @@ def build_base(c, path):
         xf = xf_at(c, 1)
         fin = 0.12 if (i == 0 or not xf) else 0.01
         fout = 0.8 if i == len(segs) - 1 else (0.12 if not xf else 0.01)
-        fc = (f"[0:v]crop={cw}:{ch}:(in_w-{cw})/2:{cy},scale={W}:{vh},pad={W}:{H}:0:{top}:{c.get('bg', 'black')},fps={FPS},setsar=1[v];"
+        fc = (f"[0:v]crop={cw}:{ch}:{c.get('crop_x', '(in_w-' + str(cw) + ')/2')}:{cy},scale={W}:{vh},pad={W}:{H}:0:{top}:{c.get('bg', 'black')},fps={FPS},setsar=1[v];"
               f"[0:a]afade=t=in:d={fin},afade=t=out:st={d - fout:.2f}:d={fout},aresample=48000[a]")
         piece = f"{path}.{i}.mp4"
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(a), "-t", f"{d:.3f}",
