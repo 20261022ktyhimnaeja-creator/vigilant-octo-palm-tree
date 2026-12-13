@@ -210,6 +210,24 @@ CONFIGS = {
         thumb_at=20.0,
         credit="원본: 배성재의 텐 (CC BY) youtu.be/C5pPuxrJ3c4",
     ),
+    # ── 김연경 시리즈 (KOVO 공식 채널 CC BY 영상) ──
+    "kyk1_picnic": dict(
+        src=os.path.join(ROOT, "../clips/kovo2/source.mp4"),
+        out=os.path.join(ROOT, "../output/cc_kyk1_picnic.mp4"),
+        # 원본 예능 자막이 커서 우리 자막은 넣지 않는다
+        segments=[(72.8, 79.8),     # 유 퀴즈? → 컵대회 초대 MVP는? → 저 이거 안 할래요 ㅋㅋ
+                  (80.0, 93.5),     # 흥국생명-김연경 → ❌ → 정답이 누구길래 이렇게 놀래?
+                  (234.5, 245.9),   # 김연경 등판: 아이고~ → 마니 써먹네 나를?ㅋㅋ → 김희진/이소영?/설마 황연주?
+                  (338.1, 355.8),   # 김해란 언니 아니야? → 맞아요? → 김연경 퀴즈 맞히다! → 현타옴
+                  (361.0, 366.0)],  # 근데 이거 퀴즈 왜 하는 거야? → 아~ 그렇구나 → 맞는 말이다(고분고분)
+        xfade=0.3,
+        crop_w=1840, crop_y=0, crop_h=1080, video_top=640,
+        style="picnic", bg="white", accent=(255, 40, 120),
+        title=("배구 퀴즈 정답은 무조건 김연경?", "결국 본인 등판ㅋㅋ"),
+        video_by="KOVO 코보티비",
+        thumb_at=22.0,
+        credit="원본: KOVO (CC BY) youtu.be/kvcTDe5D4mg",
+    ),
 }
 
 
