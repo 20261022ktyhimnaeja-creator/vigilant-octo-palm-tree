@@ -627,6 +627,7 @@ CONFIGS = {
         segments=[(1203.4, 1213.6, "dd"), (1069.6, 1079.2, "dd"), (996.3, 1011.0, "ym"),
                   (317.0, 328.4, "iv"), (1051.9, 1059.7, "ym"), (1067.4, 1081.0, "ym")],
         seg_ranks=[5, 4, 3, 2, 1, 1],
+        rank_cards={r: os.path.join(ROOT, f"../cards/kb12_r{r}.png") for r in range(1, 6)},   # 댓글카드 생성기: 장면 웃음포인트
         rank_names={5: "엄태구", 4: "이경영", 3: "현빈", 2: "신구 (본인 앞)", 1: "바비킴 (본인 앞)"},
         xfade=0.3,
         crop_x=0, crop_w=640, crop_y=0, crop_h=360, video_top=560, cap_y=1040,
@@ -909,6 +910,13 @@ def overlay(c, t):
         for st, r in c["_ranks"]:
             started.setdefault(r, st)
         cur = max([(st, r) for st, r in c["_ranks"] if st <= t] or [(0, None)])[1]
+        if cur in c.get("rank_cards", {}):         # 순위마다 그 장면 포인트를 짚는 댓글카드 (영상 아래, 왼쪽 정렬)
+            cache = c.setdefault("_rcards", {})
+            if cur not in cache:
+                cd = Image.open(c["rank_cards"][cur]).convert("RGBA")
+                k = c.get("card_scale", 0.78) * SS
+                cache[cur] = cd.resize((int(cd.width * k), int(cd.height * k)), Image.LANCZOS)
+            img.alpha_composite(cache[cur], (int(45 * SS), int((top + c["_vh"] + 60) * SS)))
         f = pfont(50)
         for k, r in enumerate(sorted(started)):    # 1위가 맨 위, 나온 순위만 이름 공개
             y = (top + 26 + k * 72) * SS

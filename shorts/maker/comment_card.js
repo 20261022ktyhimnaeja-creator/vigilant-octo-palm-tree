@@ -1,0 +1,10 @@
+const {chromium}=require('playwright');const fs=require('fs');
+(async()=>{const [,,html,txt,out,likes,theme]=process.argv;
+const b=await chromium.launch();const p=await b.newPage();
+await p.goto('file://'+html);
+await p.evaluate(([l,th])=>{const s=(id,v)=>{document.getElementById(id).value=v;};
+s('width','320');s('fs','15');s('scale','4');s('theme',th||'light');s('minLikes',l);s('maxLikes',l);s('timeMosaic','rand');},[likes,theme]);
+await p.fill('#text',txt);await p.dispatchEvent('#theme','change');await p.click('#rerollAll');await p.waitForTimeout(500);await p.$$eval('.card .bar input[title^="좋아요"]',(a,l)=>a.forEach(i=>{i.value=l;i.dispatchEvent(new Event('change'));}),likes);await p.waitForTimeout(800);
+const srcs=await p.$$eval('#cards img',a=>a.map(i=>i.src));
+srcs.forEach((s,i)=>fs.writeFileSync(out.replace('.png',`_${i}.png`),Buffer.from(s.split(',')[1],'base64')));
+console.log(srcs.length);await b.close();})();
