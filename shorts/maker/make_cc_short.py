@@ -617,6 +617,47 @@ CONFIGS = {
         credit_on_screen=False,
         credit="원본: SBS Radio 에라오 (CC BY) youtu.be/JkosCqgyVUQ",
     ),
+    "kb12_top5": dict(
+        # 레퍼런스 분석 적용: 퇴근후에식 "[수식어] 곽범 TOP5 ㅋㅋㅋ" + 왼쪽 순위 목록 + 영상 안 자막, 가장 센 장면을 1위로 맨 끝에
+        sources=dict(dd=dict(src=os.path.join(ROOT, "../clips/kb_dindin/src.mp4"), crop_x=0, crop_w=1720, crop_y=0, crop_h=968),
+                     iv=dict(src=os.path.join(ROOT, "../clips/kb_interview/src.mp4"), crop_w=1428, crop_y=0, crop_h=803),
+                     ym=dict(src=os.path.join(ROOT, "../clips/kb_yumin/src.mp4"), crop_x=0, crop_w=640, crop_y=0, crop_h=360)),
+        src=os.path.join(ROOT, "../clips/kb_yumin/src.mp4"),
+        out=os.path.join(ROOT, "../output/cc_kb12_top5.mp4"),
+        segments=[(1203.4, 1213.6, "dd"), (1069.6, 1079.2, "dd"), (996.3, 1011.0, "ym"),
+                  (317.0, 328.4, "iv"), (1051.9, 1059.7, "ym"), (1067.4, 1081.0, "ym")],
+        seg_ranks=[5, 4, 3, 2, 1, 1],
+        rank_names={5: "엄태구", 4: "이경영", 3: "현빈", 2: "신구 (본인 앞)", 1: "바비킴 (본인 앞)"},
+        xfade=0.3,
+        crop_x=0, crop_w=640, crop_y=0, crop_h=360, video_top=560, cap_y=1040,
+        style="top5", bg="black",
+        title=("본인 앞에서도 안 쫄고 하는", "곽범 성대모사 TOP5 ㅋㅋㅋ"),
+        src_captions=[(1203.4, 1206.0, "\"안녕하십니까… 엄태구입니다\"", "dd"),
+                      (1209.0, 1211.3, "*느낌 있다*", "dd"),
+                      (1211.4, 1213.6, "\"찬물 좀 끼얹고 오겠습니다\"", "dd"),
+                      (1069.7, 1071.6, "\"재밌구만, 재밌어\"", "dd"),
+                      (1072.6, 1075.3, "\"내가 오죽하면 딘딘 라디오까지 나왔겠어\"", "dd"),
+                      (1076.6, 1079.2, "\"매주 이 시간에 고정, 진행시켜\"", "dd"),
+                      (996.4, 1001.8, "\"중앙정보부… 일개 검사를 파보시겠다\"", "ym"),
+                      (1006.6, 1008.7, "*중앙정보부? 그건 너무 조롱이잖아*", "ym"),
+                      (1008.8, 1011.0, "아니 잠깐만요, 똑같이 하는 건데요", "ym"),
+                      (317.0, 318.5, "신구 선생님이요", "iv"),
+                      (318.5, 319.8, "*어? 신구 선생님?*", "iv"),
+                      (319.9, 321.8, "실제로 신구 선생님 앞에서 했었습니다", "iv"),
+                      (321.8, 324.8, "(신구 성대모사)", "iv"),
+                      (324.8, 326.7, "이걸 했더니 신구 선생님께서", "iv"),
+                      (326.7, 328.4, "\"뭐라고?\" ㅋㅋ", "iv"),
+                      (1051.9, 1054.3, "제가 바비킴 형 앞에서 했거든요", "ym"),
+                      (1054.7, 1056.3, "바비킴 형이 주먹을 쥐고", "ym"),
+                      (1056.3, 1057.7, "*때리려고요?*", "ym"),
+                      (1057.9, 1059.7, "저를 다스리러 왔어요ㅋㅋ", "ym"),
+                      (1067.6, 1075.1, "\"사랑이란 놈 그 놈 앞에서 언제나 나는…\"", "ym"),
+                      (1075.1, 1081.0, "(발음 실종ㅋㅋ)", "ym")],
+        video_by="SBS 딘딘의 뮤직하이 · 유민상의 배고픈 라디오 · 장르가 머니?",
+        thumb_at=3.0,
+        credit_on_screen=False,
+        credit="원본: SBS Radio 에라오 youtu.be/StzNcsBkme0 · youtu.be/og3c1VPHjKE · 장르가 머니? youtu.be/DiL0kcH61XM (CC BY)",
+    ),
     "kb2_picnic": dict(
         src=os.path.join(ROOT, "../clips/kb_cultwo2/src.mp4"),
         out=os.path.join(ROOT, "../output/cc_kb2_picnic.mp4"),
@@ -797,6 +838,23 @@ def rich_line(d, y, s, size, sw=7):
         x += w
 
 
+def hl_line(d, y, s, size, key, sw=6):
+    """한 줄 안에서 key(예: TOP5)만 빨간색, 나머지 흰색."""
+    a, _, b = s.partition(key)
+    parts = [(a, (255, 255, 255)), (key, (255, 45, 45)), (b, (255, 255, 255))]
+    f = pfont(size)
+    ws = [d.textbbox((0, 0), p, font=f, stroke_width=int(sw * SS))[2] if p else 0 for p, _ in parts]
+    if sum(ws) > 1010 * SS:
+        size = size * 1010 * SS / sum(ws)
+        f = pfont(round(size))
+        ws = [d.textbbox((0, 0), p, font=f, stroke_width=int(sw * SS))[2] if p else 0 for p, _ in parts]
+    x = W * SS / 2 - sum(ws) / 2
+    for (p, col), w in zip(parts, ws):
+        if p:
+            d.text((x, y * SS), p, font=f, fill=col, stroke_width=int(sw * SS), stroke_fill=(0, 0, 0))
+        x += w
+
+
 def src_to_out(c):
     """원본 기준 자막 시간을 결과 영상 시간으로 바꾼다 (크로스페이드 겹침 반영)."""
     if "_caps" not in c:
@@ -805,6 +863,8 @@ def src_to_out(c):
             sa, sb = seg[0], seg[1]
             key = seg[2] if len(seg) > 2 else None
             st = off + (xf_at(c, i) / 2 if i else 0)        # 겹치는 구간 가운데에서 자막이 바뀌도록
+            if i < len(c.get("seg_ranks", [])):
+                c.setdefault("_ranks", []).append((off, c["seg_ranks"][i]))
             if i < len(c.get("seg_badges", [])):
                 c.setdefault("_badges", []).append((off, off + sb - sa, c["seg_badges"][i]))
             for cap in c.get("src_captions", []):
@@ -831,6 +891,10 @@ def overlay(c, t):
         center_text(d, top - 300, l1, 88, (17, 17, 17))
         center_text(d, top - 185, l2, 100, c.get("accent", (255, 40, 120)), sw=7)
         picnic_bottom(c, d)
+    elif c.get("style") == "top5":
+        # 퇴근후에식: 검정 배경, 노란 첫 줄 + 흰 둘째 줄(TOPn만 빨강), 아주 두꺼운 고딕
+        center_text(d, top - 250, l1, 78, (255, 226, 0), sw=5)
+        hl_line(d, top - 140, l2, 92, "TOP5")
     else:
         # 잘나가는 예능 숏츠 제목: 검정 배경 위 흰 줄 + 노란 줄, 아주 두꺼운 고딕
         center_text(d, top - 330, l1, 92, (255, 255, 255))
@@ -839,6 +903,18 @@ def overlay(c, t):
         if a <= t < b:
             p = min(1.0, (t - a) / 0.08)           # 짧게 톡 튀어나오는 정도만
             rich_line(d, c.get("cap_y", 1450), s, 70 * (0.9 + 0.1 * p), sw=8)
+    if c.get("_ranks"):
+        src_to_out(c)
+        started = {}
+        for st, r in c["_ranks"]:
+            started.setdefault(r, st)
+        cur = max([(st, r) for st, r in c["_ranks"] if st <= t] or [(0, None)])[1]
+        f = pfont(50)
+        for k, r in enumerate(sorted(started)):    # 1위가 맨 위, 나온 순위만 이름 공개
+            y = (top + 26 + k * 72) * SS
+            s = f"{r}." + (f" {c['rank_names'][r]}" if started[r] <= t else "")
+            col = (255, 226, 0) if r == cur else (255, 255, 255)
+            d.text((34 * SS, y), s, font=f, fill=col, stroke_width=6 * SS, stroke_fill=(0, 0, 0))
     for a, b, s in c.get("_badges", []):
         if a <= t < b and s:                       # 랭킹 순위 배지 (영상 왼쪽 위)
             f = pfont(64)
@@ -858,6 +934,13 @@ def overlay(c, t):
             if emo and p > 0.9:
                 em = ms.emoji(emo, 100)
                 img.alpha_composite(em, (int(540 * SS - em.width / 2), int((c.get("note_y", 1390) + 110) * SS)))
+    if c.get("comment_card"):                     # 댓글카드 생성기 PNG (실제 댓글 또는 우리 채널 댓글만)
+        if "_card" not in c:
+            cd = Image.open(c["comment_card"]).convert("RGBA")
+            cw_ = int(c.get("card_w", 900) * SS)
+            c["_card"] = cd.resize((cw_, int(cd.height * cw_ / cd.width)), Image.LANCZOS)
+        cd = c["_card"]
+        img.alpha_composite(cd, (int((W * SS - cd.width) / 2), int((top + c["_vh"] + 50) * SS)))
     if c.get("credit_on_screen", True):           # False면 출처는 영상 설명란에만
         center_text(d, 1855, c["credit"], 26, c.get("credit_color", (150, 150, 150)), weight="Bold")
     return img.reduce(SS)
