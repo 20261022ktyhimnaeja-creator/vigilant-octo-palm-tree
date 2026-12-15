@@ -548,7 +548,6 @@ CONFIGS = {
                       (1075.1, 1081.0, "(발음 실종ㅋㅋ)")],
         video_by="SBS 유민상의 배고픈 라디오",
         thumb_at=38.0,
-        hook=("본인 앞에서", "또 선넘었음ㅋㅋㅋ"),
         credit_on_screen=False,
         credit="원본: SBS Radio 에라오 (CC BY) youtu.be/og3c1VPHjKE",
     ),
@@ -581,7 +580,6 @@ CONFIGS = {
                       (1184.6, 1186.2, "이거 조사해야 돼요!")],
         video_by="SBS 황제성의 황제파워",
         thumb_at=58.0,
-        hook=("결과 듣고", "억울한 곽범ㅋㅋㅋ"),
         credit_on_screen=False,
         credit="원본: SBS Radio 에라오 (CC BY) youtu.be/JkosCqgyVUQ",
     ),
@@ -616,7 +614,6 @@ CONFIGS = {
                       (1942.9, 1944.2, "살리고 싶었어요ㅋㅋ")],
         video_by="SBS 황제성의 황제파워",
         thumb_at=39.0,
-        hook=("곽범 애드립 하나로", "스튜디오 초토화ㅋㅋㅋ"),
         credit_on_screen=False,
         credit="원본: SBS Radio 에라오 (CC BY) youtu.be/JkosCqgyVUQ",
     ),
@@ -885,7 +882,7 @@ def picnic_bottom(c, d):
         for k, line in enumerate(c["hook"]):
             center_text(d, y + 20 + k * 95, line, 74, (17, 17, 17) if k == 0 else c.get("accent", (255, 40, 120)),
                         sw=0 if k == 0 else 5, maxw=980)
-    else:
+    elif c.get("credit_on_screen", True):
         center_text(d, y + 10, f"video by {c['video_by']}", 40, (120, 120, 120), weight="ExtraBold")
 
 
