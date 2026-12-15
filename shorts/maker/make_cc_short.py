@@ -548,6 +548,8 @@ CONFIGS = {
                       (1075.1, 1081.0, "(발음 실종ㅋㅋ)")],
         video_by="SBS 유민상의 배고픈 라디오",
         thumb_at=38.0,
+        hook=("본인 앞에서 했다가", "생긴 일ㅋㅋ"),
+        credit_color=(200, 200, 200),
         credit="원본: SBS Radio 에라오 (CC BY) youtu.be/og3c1VPHjKE",
     ),
     "kb10_picnic": dict(
@@ -579,6 +581,8 @@ CONFIGS = {
                       (1184.6, 1186.2, "이거 조사해야 돼요!")],
         video_by="SBS 황제성의 황제파워",
         thumb_at=58.0,
+        hook=("1등 발표 순간", "반응 주목ㅋㅋ"),
+        credit_color=(200, 200, 200),
         credit="원본: SBS Radio 에라오 (CC BY) youtu.be/JkosCqgyVUQ",
     ),
     "kb11_picnic": dict(
@@ -612,6 +616,8 @@ CONFIGS = {
                       (1942.9, 1944.2, "살리고 싶었어요ㅋㅋ")],
         video_by="SBS 황제성의 황제파워",
         thumb_at=39.0,
+        hook=("마지막 애드립에", "스튜디오 다 터짐ㅋㅋ"),
+        credit_color=(200, 200, 200),
         credit="원본: SBS Radio 에라오 (CC BY) youtu.be/JkosCqgyVUQ",
     ),
     "kb2_picnic": dict(
@@ -855,7 +861,7 @@ def overlay(c, t):
             if emo and p > 0.9:
                 em = ms.emoji(emo, 100)
                 img.alpha_composite(em, (int(540 * SS - em.width / 2), int((c.get("note_y", 1390) + 110) * SS)))
-    center_text(d, 1855, c["credit"], 26, (150, 150, 150), weight="Bold")
+    center_text(d, 1855, c["credit"], 26, c.get("credit_color", (150, 150, 150)), weight="Bold")
     return img.reduce(SS)
 
 
@@ -874,7 +880,12 @@ def picnic_bottom(c, d):
         d.text(((x0 + 110) * SS, (y + 100) * SS), text, font=f, fill=(25, 25, 25))
         d.text(((x0 + 110) * SS, (y + 160) * SS), f"👍 {likes}", font=pfont(30, "Bold"), fill=(110, 110, 110))
         y += h + 50
-    center_text(d, y + 10, f"video by {c['video_by']}", 40, (120, 120, 120), weight="ExtraBold")
+    if c.get("hook"):                             # video by 대신 영상 아래 훅 문구 (화면 폭에 맞춤)
+        for k, line in enumerate(c["hook"]):
+            center_text(d, y + 20 + k * 95, line, 74, (17, 17, 17) if k == 0 else c.get("accent", (255, 40, 120)),
+                        sw=0 if k == 0 else 5, maxw=980)
+    else:
+        center_text(d, y + 10, f"video by {c['video_by']}", 40, (120, 120, 120), weight="ExtraBold")
 
 
 def main():
