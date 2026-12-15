@@ -526,7 +526,7 @@ CONFIGS = {
         xfade=0.3,
         crop_x=0, crop_w=640, crop_y=0, crop_h=360, video_top=620, cap_y=1110,
         style="picnic", bg="white", accent=(255, 40, 120),
-        title=("선 넘는 성대모사 하다가", "본인한테 걸린 곽범ㅋㅋ"),
+        title=("바비킴한테 맞아도", "할 말 없는 곽범ㅋㅋㅋ"),
         src_captions=[(988.0, 990.4, "이거 최근 드라마잖아요"),
                       (990.7, 992.0, "<메이드 인 코리아>"),
                       (992.0, 996.5, "현빈 씨 만나면서…"),
@@ -548,8 +548,8 @@ CONFIGS = {
                       (1075.1, 1081.0, "(발음 실종ㅋㅋ)")],
         video_by="SBS 유민상의 배고픈 라디오",
         thumb_at=38.0,
-        hook=("본인 앞에서 했다가", "생긴 일ㅋㅋ"),
-        credit_color=(200, 200, 200),
+        hook=("본인 앞에서", "또 선넘었음ㅋㅋㅋ"),
+        credit_on_screen=False,
         credit="원본: SBS Radio 에라오 (CC BY) youtu.be/og3c1VPHjKE",
     ),
     "kb10_picnic": dict(
@@ -561,7 +561,7 @@ CONFIGS = {
         xfade=0.3,
         crop_x=0, crop_w=640, crop_y=0, crop_h=360, video_top=620, cap_y=1110,
         style="picnic", bg="white", accent=(255, 40, 120),
-        title=("이경영 닮은꼴 투표했더니", "DJ가 1등함ㅋㅋ"),
+        title=("이경영 닮은꼴 1등 뽑았더니", "주최측 농간 터짐ㅋㅋㅋ"),
         src_captions=[(889.7, 893.0, "*[청취자 투표]*"),
                       (893.0, 897.3, "*셋 중에 이경영이랑 제일 닮은 사람은?*"),
                       (926.4, 932.0, "*투표로 서열을 나누겠습니다*"),
@@ -581,8 +581,8 @@ CONFIGS = {
                       (1184.6, 1186.2, "이거 조사해야 돼요!")],
         video_by="SBS 황제성의 황제파워",
         thumb_at=58.0,
-        hook=("1등 발표 순간", "반응 주목ㅋㅋ"),
-        credit_color=(200, 200, 200),
+        hook=("결과 듣고", "억울한 곽범ㅋㅋㅋ"),
+        credit_on_screen=False,
         credit="원본: SBS Radio 에라오 (CC BY) youtu.be/JkosCqgyVUQ",
     ),
     "kb11_picnic": dict(
@@ -593,7 +593,7 @@ CONFIGS = {
         xfade=0.3,
         crop_x=0, crop_w=640, crop_y=0, crop_h=360, video_top=620, cap_y=1110,
         style="picnic", bg="white", accent=(255, 40, 120),
-        title=("이경영 셋이 영화 대사 쳤더니", "곽범 애드립에 초토화ㅋㅋ"),
+        title=("이경영 셋이 공조 찍으면", "생기는 일ㅋㅋㅋ"),
         src_captions=[(1784.4, 1786.6, "*이경영 톤 연기! 무슨 영화일까요?*"),
                       (1827.9, 1831.2, "\"러시아 마피아랑 싸우다 다친 상처야\""),
                       (1831.2, 1837.0, "\"아새끼들끼리 까불다 생긴 생채기 갖고 자랑질이네\""),
@@ -616,8 +616,8 @@ CONFIGS = {
                       (1942.9, 1944.2, "살리고 싶었어요ㅋㅋ")],
         video_by="SBS 황제성의 황제파워",
         thumb_at=39.0,
-        hook=("마지막 애드립에", "스튜디오 다 터짐ㅋㅋ"),
-        credit_color=(200, 200, 200),
+        hook=("곽범 애드립 하나로", "스튜디오 초토화ㅋㅋㅋ"),
+        credit_on_screen=False,
         credit="원본: SBS Radio 에라오 (CC BY) youtu.be/JkosCqgyVUQ",
     ),
     "kb2_picnic": dict(
@@ -861,7 +861,8 @@ def overlay(c, t):
             if emo and p > 0.9:
                 em = ms.emoji(emo, 100)
                 img.alpha_composite(em, (int(540 * SS - em.width / 2), int((c.get("note_y", 1390) + 110) * SS)))
-    center_text(d, 1855, c["credit"], 26, c.get("credit_color", (150, 150, 150)), weight="Bold")
+    if c.get("credit_on_screen", True):           # False면 출처는 영상 설명란에만
+        center_text(d, 1855, c["credit"], 26, c.get("credit_color", (150, 150, 150)), weight="Bold")
     return img.reduce(SS)
 
 
