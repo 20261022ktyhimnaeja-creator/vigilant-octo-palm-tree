@@ -630,7 +630,9 @@ CONFIGS = {
         rank_cards={r: os.path.join(ROOT, f"../cards/kb12_r{r}.png") for r in range(1, 6)},   # 댓글카드 생성기: 장면 웃음포인트
         rank_names={5: "엄태구", 4: "이경영", 3: "현빈", 2: "신구 (본인 앞)", 1: "바비킴 (본인 앞)"},
         xfade=0.3,
-        crop_x=0, crop_w=640, crop_y=0, crop_h=360, video_top=560, cap_y=1040,
+        crop_x=0, crop_w=640, crop_y=0, crop_h=360, video_top=656, cap_y=1130,
+        frame=os.path.join(ROOT, "../frames/frame01_short.png"), win=(420, 1500),   # 검정 쇼츠틀, 1080x1080 창
+        title_y=150, card_y=1545,
         style="top5", bg="black",
         title=("본인 앞에서도 안 쫄고 하는", "곽범 성대모사 TOP5 ㅋㅋㅋ"),
         src_captions=[(1203.4, 1206.0, "\"안녕하십니까… 엄태구입니다\"", "dd"),
@@ -762,7 +764,18 @@ def build_base(c, path):
         xf = xf_at(c, 1)
         fin = 0.12 if (i == 0 or not xf) else 0.01
         fout = 0.8 if i == len(segs) - 1 else (0.12 if not xf else 0.01)
-        fc = (f"[0:v]crop={cw}:{ch}:{sc.get('crop_x', '(in_w-' + str(cw) + ')/2')}:{cy},scale={W}:{vh},pad={W}:{H}:0:{top}:{c.get('bg', 'black')},fps={FPS},setsar=1[v];"
+        cxs = sc.get('crop_x', '(in_w-' + str(cw) + ')/2')
+        if c.get("win"):                                   # 쇼츠틀: 투명 창 안에 영상, 남는 곳은 같은 영상을 흐리게
+            w0, w1 = c["win"]
+            wh = w1 - w0
+            top = w0 + (wh - vh) // 2
+            c["video_top"] = top
+            vf = (f"[0:v]crop={cw}:{ch}:{cxs}:{cy},split[x][y];"
+                  f"[x]scale=-2:{wh},crop={W}:{wh},boxblur=24:2,eq=brightness=-0.12,pad={W}:{H}:0:{w0}:black[bgv];"
+                  f"[y]scale={W}:{vh}[fg];[bgv][fg]overlay=0:{top},fps={FPS},setsar=1[v];")
+        else:
+            vf = f"[0:v]crop={cw}:{ch}:{cxs}:{cy},scale={W}:{vh},pad={W}:{H}:0:{top}:{c.get('bg', 'black')},fps={FPS},setsar=1[v];"
+        fc = (vf +
               f"[0:a]afade=t=in:d={fin},afade=t=out:st={d - fout:.2f}:d={fout},aresample=48000[a]")
         piece = f"{path}.{i}.mp4"
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(a), "-t", f"{d:.3f}",
@@ -894,8 +907,9 @@ def overlay(c, t):
         picnic_bottom(c, d)
     elif c.get("style") == "top5":
         # 퇴근후에식: 검정 배경, 노란 첫 줄 + 흰 둘째 줄(TOPn만 빨강), 아주 두꺼운 고딕
-        center_text(d, top - 250, l1, 78, (255, 226, 0), sw=5)
-        hl_line(d, top - 140, l2, 92, "TOP5")
+        ty = c.get("title_y", top - 250)
+        center_text(d, ty, l1, 78, (255, 226, 0), sw=5)
+        hl_line(d, ty + 110, l2, 92, "TOP5")
     else:
         # 잘나가는 예능 숏츠 제목: 검정 배경 위 흰 줄 + 노란 줄, 아주 두꺼운 고딕
         center_text(d, top - 330, l1, 92, (255, 255, 255))
@@ -916,7 +930,7 @@ def overlay(c, t):
                 cd = Image.open(c["rank_cards"][cur]).convert("RGBA")
                 k = c.get("card_scale", 0.78) * SS
                 cache[cur] = cd.resize((int(cd.width * k), int(cd.height * k)), Image.LANCZOS)
-            img.alpha_composite(cache[cur], (int(45 * SS), int((top + c["_vh"] + 60) * SS)))
+            img.alpha_composite(cache[cur], (int(45 * SS), int(c.get("card_y", top + c["_vh"] + 60) * SS)))
         f = pfont(50)
         for k, r in enumerate(sorted(started)):    # 1위가 맨 위, 나온 순위만 이름 공개
             y = (top + 26 + k * 72) * SS
@@ -995,6 +1009,10 @@ def main():
         if len(raw) < fs:
             break
         fr = Image.frombytes("RGB", (W, H), raw)
+        if c.get("frame"):                            # 쇼츠틀 PNG(가운데 투명)를 영상 위에 씌운다
+            if "_frame" not in c:
+                c["_frame"] = Image.open(c["frame"]).convert("RGBA")
+            fr.paste(c["_frame"], (0, 0), c["_frame"])
         ov = overlay(c, n / FPS)
         fr.paste(ov, (0, 0), ov)
         enc.stdin.write(fr.tobytes())
