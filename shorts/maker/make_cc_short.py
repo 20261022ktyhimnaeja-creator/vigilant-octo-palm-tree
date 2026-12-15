@@ -628,7 +628,7 @@ CONFIGS = {
                   (317.0, 328.4, "iv"), (1051.9, 1059.7, "ym"), (1067.4, 1081.0, "ym")],
         seg_ranks=[5, 4, 3, 2, 1, 1],
         rank_cards={r: os.path.join(ROOT, f"../cards/kb12_r{r}.png") for r in range(1, 6)},   # 댓글카드 생성기: 장면 웃음포인트
-        rank_names={5: "엄태구", 4: "이경영", 3: "현빈", 2: "신구 (본인 앞)", 1: "바비킴 (본인 앞)"},
+        rank_names={5: "엄태구", 4: "이경영", 3: "정우성", 2: "신구 (본인 앞)", 1: "바비킴 (본인 앞)"},
         xfade=0.3,
         crop_x=0, crop_w=640, crop_y=0, crop_h=360, video_top=656, cap_y=1130,
         frame=os.path.join(ROOT, "../frames/frame01_short.png"), win=(420, 1500),   # 검정 쇼츠틀, 1080x1080 창
