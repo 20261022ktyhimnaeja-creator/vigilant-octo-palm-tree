@@ -892,7 +892,7 @@ CONFIGS = {
         segments=[(286.1, 309.3), (749.0, 761.6), (1230.2, 1254.2), (844.1, 863.1), (1293.2, 1304.0)],
         seg_ranks=[5, 4, 3, 2, 1],
         rank_cards={r: os.path.join(ROOT, f"../cards/gs5_r{r}.png") for r in range(1, 6)},
-        rank_names={5: '바지 사건', 4: '우울한 말상', 3: '숨은 남자 찾기', 2: '좌지훈', 1: '병원 가세요'},
+        rank_names={5: '바지 사건', 4: '우울한 말상', 3: '숨은 남자 찾기', 2: '좌지윤', 1: '병원 가세요'},
         xfade=0.3,
         crop_x=0, crop_w=640, crop_y=0, crop_h=360, video_top=656, cap_y=1130,
         frame=os.path.join(ROOT, "../frames/frame03_short.png"), win=(420, 1500),
