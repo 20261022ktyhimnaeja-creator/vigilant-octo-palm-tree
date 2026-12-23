@@ -1769,11 +1769,6 @@ def overlay(c, t):
             s = f"{r}." + (f" {c['rank_names'][r]}" if started[r] <= t else "")
             col = (255, 226, 0) if r == cur else (255, 255, 255)
             d.text((xr, y), s, font=f, fill=col, stroke_width=6 * SS, stroke_fill=(0, 0, 0))
-    for st, r in rank_changes(c):                  # 순위 바뀔 때 큰 순위 글자 1.3초 (톡 튀어나옴)
-        st = max(st, c.get("_hook_end", 0) if st < 0.5 else st)
-        if st <= t < st + 1.3:
-            p = ms.ease_out_back(min(1.0, (t - st) / 0.22))
-            center_text(d, c.get("cap_y", 1450) - 200, f"{r}위", 150 * max(0.3, p), (255, 226, 0), sw=10)
     for a, b, s in c.get("_badges", []):
         if a <= t < b and s:                       # 랭킹 순위 배지 (영상 왼쪽 위)
             f = pfont(64)
