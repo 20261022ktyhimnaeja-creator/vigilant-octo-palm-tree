@@ -223,7 +223,19 @@ def font(size, w="Black"):
     return ImageFont.truetype(os.path.join(FONTS, f"Pretendard-{w}.otf"), size)
 
 
-def base_bg():
+BG_DIR = os.path.join(ROOT, "carol_bg")
+
+
+def base_bg(kind="video"):
+    f = os.path.join(BG_DIR, f"{kind}_bg.png")
+    if os.path.exists(f):
+        img = Image.open(f).convert("RGB").resize((W, H))
+        # 왼쪽 글자 영역을 살짝 어둡게
+        sh = Image.new("L", (W, H))
+        sd = ImageDraw.Draw(sh)
+        for x in range(W):
+            sd.line([(x, 0), (x, H)], fill=int(110 * max(0.0, 1 - x / (W * 0.55))))
+        return Image.composite(Image.new("RGB", (W, H), (5, 10, 35)), img, sh)
     img = Image.new("RGB", (W, H))
     d = ImageDraw.Draw(img)
     for y in range(H):
@@ -296,7 +308,7 @@ def song_card(bg, i, s, path):
         y += 62
     # 다음 곡
     nxt = SONGS[(i + 1) % len(SONGS)]
-    d.text((96, H - 70), f"다음 곡  ›  {nxt['kr']}", font=font(30, "Bold"), fill=(40, 60, 100))
+    d.text((96, H - 70), f"다음 곡  ›  {nxt['kr']}", font=font(30, "Bold"), fill=(190, 205, 235))
     img.save(path)
 
 
@@ -374,7 +386,7 @@ def render_video():
 
 
 def thumbnail(path):
-    bg = base_bg().resize((1280, 720))
+    bg = base_bg("thumb").resize((1280, 720))
     d = ImageDraw.Draw(bg)
     d.text((60, 120), "크리스마스", font=font(120), fill=(255, 255, 255), stroke_width=6, stroke_fill=(150, 20, 40))
     d.text((60, 260), "캐럴 1시간", font=font(140), fill=(255, 220, 90), stroke_width=6, stroke_fill=(150, 20, 40))
