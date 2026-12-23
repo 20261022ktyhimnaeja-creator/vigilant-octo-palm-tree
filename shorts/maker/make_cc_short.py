@@ -943,6 +943,39 @@ CONFIGS = {
         credit_on_screen=False,
         credit="",
     ),
+    "ub1_yejja": dict(   # 예짜형(킥 한 방): 순위 목록 없음, seg_ranks = 댓글카드 묶음(2=상황, 1=킥)
+        src=os.path.join(ROOT, "../clips/ucc_bath/src.mp4"),
+        out=os.path.join(ROOT, "../output/cc_ub1_yejja.mp4"),
+        segments=[(68.8, 79.5), (93.0, 110.0), (116.4, 141.4)],
+        seg_ranks=[2, 2, 1],
+        no_rank_list=True, no_whoosh=True,
+        rank_cards={r: os.path.join(ROOT, f"../cards/ub1_r{r}.png") for r in (1, 2)},
+        rank_names={2: '', 1: ''},
+        xfade=0.3,
+        crop_x=0, crop_w=1920, crop_y=0, crop_h=1080, video_top=656, cap_y=1130,
+        frame=os.path.join(ROOT, "../frames/frame06_short.png"), win=(420, 1500),
+        title_y=150, card_y=1545,
+        style="top5", bg="black",
+        title=('목욕탕 드라이기 10분 쓴 아저씨', '할아버지 한마디에 정적ㅋㅋㅋ'),
+        src_captions=[(68.8, 73.7, "목욕 다 하고 나왔는데 아까 그 아저씨가 드라이기를 선점했고"),
+                      (73.7, 79.4, "자신의 중요 부위를 열심히 말리기 시작했습니다"),
+                      (93.0, 96.7, "아저씨가 중요 부위를 계속 드라이하는 거예요"),
+                      (96.7, 103.1, "다리를 시옷 자로 넓게 벌리고 계속 계속"),
+                      (103.1, 110.0, "10분 넘게 중요 부위만 말리고 있으니 짜증도 나고"),
+                      (116.5, 121.0, "할아버지가 한참을 쳐다보시더니 아저씨한테 호통을 치셨어요"),
+                      (121.2, 123.6, "야 임마!"),
+                      (123.8, 125.3, "왜 그러시죠?"),
+                      (125.4, 127.6, "몰라서 묻냐 이 자식이!"),
+                      (127.7, 129.9, "너... 너 지금..."),
+                      (130.0, 133.6, "너 지금 계란 삶냐?"),
+                      (136.0, 136.8, "아니요!"),
+                      (136.8, 138.7, "너 지금 계란 삶냐고!"),
+                      (138.8, 141.4, "너 지금 계란 삶냐고!")],
+        video_by="SBS Radio 에라오 컬투쇼 UCC",
+        thumb_at=3.0,
+        credit_on_screen=False,
+        credit="",
+    ),
     "tw5_top5": dict(
         src=os.path.join(ROOT, "../clips/towmoo_newbie/src.mp4"),
         out=os.path.join(ROOT, "../output/cc_tw5_top5.mp4"),
@@ -1706,8 +1739,8 @@ def rich_line(d, y, s, size, sw=7):
 
 def hl_line(d, y, s, size, key, sw=6):
     """한 줄 안에서 key(예: TOP5)만 빨간색, 나머지 흰색."""
-    a, _, b = s.partition(key)
-    parts = [(a, (255, 255, 255)), (key, (255, 45, 45)), (b, (255, 255, 255))]
+    a, k, b = s.partition(key)                  # key가 없으면 전부 흰색 (예짜형 제목)
+    parts = [(a, (255, 255, 255)), (k, (255, 45, 45)), (b, (255, 255, 255))]
     f = pfont(size)
     ws = [d.textbbox((0, 0), p, font=f, stroke_width=int(sw * SS))[2] if p else 0 for p, _ in parts]
     if sum(ws) > 1010 * SS:
@@ -1801,7 +1834,7 @@ def overlay(c, t):
                 cache[cur] = cd.resize((int(cd.width * k), int(cd.height * k)), Image.LANCZOS)
             img.alpha_composite(cache[cur], (int(45 * SS), int(c.get("card_y", top + c["_vh"] + 60) * SS)))
         f = pfont(50)
-        for k, r in enumerate(sorted(started)):    # 1위가 맨 위, 나온 순위만 이름 공개
+        for k, r in enumerate([] if c.get("no_rank_list") else sorted(started)):    # 1위가 맨 위, 나온 순위만 이름 공개 (예짜형은 목록 없음)
             y = (top + 26 + k * 72) * SS
             xr = (34 + c.get("_vx", 0)) * SS
             s = f"{r}." + (f" {c['rank_names'][r]}" if started[r] <= t else "")
