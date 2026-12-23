@@ -1740,11 +1740,11 @@ def overlay(c, t):
         center_text(d, top - 330, l1, 92, (255, 255, 255))
         center_text(d, top - 205, l2, 104, (255, 226, 0))
     hk = c.get("_hook_end", 0)
-    if c.get("hook") and t < hk:                   # 0초 후킹 한 줄 (TTS와 같이, 원음 자막 대신)
+    if c.get("hook") and c.get("hook_caption") and t < hk:                   # 0초 후킹 한 줄 (TTS와 같이, 원음 자막 대신)
         p = min(1.0, t / 0.08)
         rich_line(d, c.get("cap_y", 1450), c["hook"], 70 * (0.9 + 0.1 * p), sw=8)
     for a, b, s in c.get("captions", []) + src_to_out(c):
-        if a < hk:
+        if a < hk and c.get("hook_caption"):
             a = max(a, hk)
         if a <= t < b:
             p = min(1.0, (t - a) / 0.08)           # 짧게 톡 튀어나오는 정도만
