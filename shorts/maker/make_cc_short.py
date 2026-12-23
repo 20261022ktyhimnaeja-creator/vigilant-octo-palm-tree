@@ -1568,7 +1568,7 @@ def build_base(c, path):
         top = c.get("video_top", 520)
         xf = xf_at(c, 1)
         fin = 0.12 if (i == 0 or not xf) else 0.01
-        fout = 0.8 if i == len(segs) - 1 else (0.12 if not xf else 0.01)
+        fout = c.get("end_fade", 0.15) if i == len(segs) - 1 else (0.12 if not xf else 0.01)
         cxs = sc.get('crop_x', '(in_w-' + str(cw) + ')/2')
         if c.get("win"):                                   # 쇼츠틀: 흐림 없이 틀 바탕색, 영상은 제목 바로 아래, 댓글카드는 영상 바로 밑
             w0, w1 = c["win"]
@@ -1728,7 +1728,13 @@ def overlay(c, t):
         # 잘나가는 예능 숏츠 제목: 검정 배경 위 흰 줄 + 노란 줄, 아주 두꺼운 고딕
         center_text(d, top - 330, l1, 92, (255, 255, 255))
         center_text(d, top - 205, l2, 104, (255, 226, 0))
+    hk = c.get("_hook_end", 0)
+    if c.get("hook") and t < hk:                   # 0초 후킹 한 줄 (TTS와 같이, 원음 자막 대신)
+        p = min(1.0, t / 0.08)
+        rich_line(d, c.get("cap_y", 1450), c["hook"], 70 * (0.9 + 0.1 * p), sw=8)
     for a, b, s in c.get("captions", []) + src_to_out(c):
+        if a < hk:
+            a = max(a, hk)
         if a <= t < b:
             p = min(1.0, (t - a) / 0.08)           # 짧게 톡 튀어나오는 정도만
             rich_line(d, c.get("cap_y", 1450), s, 70 * (0.9 + 0.1 * p), sw=8)
@@ -1811,6 +1817,22 @@ def main():
     os.makedirs(os.path.dirname(c["out"]), exist_ok=True)
     base = c["out"] + ".base.mp4"
     build_base(c, base)
+    hook_check(c)
+    if c.get("hook_tts"):                          # 0초 후킹 목소리: 원음을 줄이고 TTS를 얹는다
+        td = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                                            "-of", "csv=p=0", c["hook_tts"]]))
+        c["_hook_end"] = td + 0.15
+        bm, hm = _mean_db(base), _mean_db(c["hook_tts"])          # 목소리를 원음 평균보다 4dB 크게 맞춘다
+        hv = c.get("hook_vol") or (10 ** ((bm + 4 - hm) / 20) if bm is not None and hm is not None else 1.0)
+        mixed = base + ".mix.mp4"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", base, "-i", c["hook_tts"], "-filter_complex",
+                        f"[0:a]volume='if(lt(t,{td + 0.1:.2f}),0.22,1)':eval=frame[o];"
+                        f"[1:a]aresample=48000,volume={hv:.3f},adelay=50|50[h];"
+                        f"[o][h]amix=inputs=2:duration=first:normalize=0[a]",
+                        "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", mixed], check=True)
+        os.replace(mixed, base)
+    elif c.get("hook"):
+        c["_hook_end"] = 1.8
     dec = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-i", base, "-f", "rawvideo",
                             "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
     enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
@@ -1839,6 +1861,41 @@ def main():
     dec.wait()
     os.remove(base)
     print("done:", c["out"], f"{n / FPS:.1f}s")
+    end_check(c["out"], n / FPS)
+
+
+def _mean_db(path, ss=None, t=None):
+    cmd = ["ffmpeg", "-hide_banner", "-nostats"] + (["-ss", f"{ss:.2f}"] if ss is not None else []) + \
+          ["-i", path] + (["-t", f"{t:.2f}"] if t else []) + ["-vn", "-af", "volumedetect", "-f", "null", "-"]
+    err = subprocess.run(cmd, capture_output=True, text=True).stderr
+    import re
+    m = re.search(r"mean_volume: (-?[\d.]+) dB", err)
+    return float(m.group(1)) if m else None
+
+
+def end_check(path, dur):
+    """끝 규칙: 끝 1초 소리가 평균보다 3dB 넘게 작으면 힘이 빠진 끝 → 경고."""
+    allm, endm = _mean_db(path), _mean_db(path, ss=max(0, dur - 1.0), t=1.0)
+    if allm is None or endm is None:
+        return
+    gap = allm - endm
+    print(f"끝 1초 소리: 평균 {allm:.1f}dB / 끝 {endm:.1f}dB ({'OK' if gap <= 3 else f'⚠ {gap:.1f}dB 작음 → 끝 구간을 웃음 터지는 곳까지 늘리기'})")
+
+
+def hook_check(c):
+    """후킹 규칙: 1.8초 안(약 16자), 제목과 같은 낱말 X(인물 이름 제외), 킥 누설 X는 사람이 본다."""
+    h = c.get("hook")
+    if not h:
+        print("⚠ hook(0초 후킹 한 줄)이 없습니다")
+        return
+    n = len(h.replace(" ", ""))
+    if n > 16:
+        print(f"⚠ 후킹 {n}자 — 1.8초 안에 읽히게 16자 이내로")
+    tw = set(w for line in c["title"] for w in line.replace("·", " ").split() if len(w) >= 2)
+    tstr = " ".join(c["title"])
+    same = [w for w in h.split() if len(w) >= 2 and w[:2] in tstr and w not in c.get("names", [])]
+    if same:
+        print("⚠ 후킹이 제목과 같은 낱말:", same)
 
 
 if __name__ == "__main__":
