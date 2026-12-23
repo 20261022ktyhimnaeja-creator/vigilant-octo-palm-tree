@@ -1570,14 +1570,23 @@ def build_base(c, path):
         fin = 0.12 if (i == 0 or not xf) else 0.01
         fout = 0.8 if i == len(segs) - 1 else (0.12 if not xf else 0.01)
         cxs = sc.get('crop_x', '(in_w-' + str(cw) + ')/2')
-        if c.get("win"):                                   # 쇼츠틀: 투명 창 안에 영상, 남는 곳은 같은 영상을 흐리게
+        if c.get("win"):                                   # 쇼츠틀: 흐림 없이 틀 바탕색, 영상은 제목 바로 아래, 댓글카드는 영상 바로 밑
             w0, w1 = c["win"]
             wh = w1 - w0
-            top = w0 + (wh - vh) // 2
-            c["video_top"] = top
-            vf = (f"[0:v]crop={cw}:{ch}:{cxs}:{cy},split[x][y];"
-                  f"[x]scale=-2:{wh},crop={W}:{wh},boxblur=24:2,eq=brightness=-0.12,pad={W}:{H}:0:{w0}:black[bgv];"
-                  f"[y]scale={W}:{vh}[fg];[bgv][fg]overlay=0:{top},fps={FPS},setsar=1[v];")
+            fill = "0x%02X%02X%02X" % Image.open(c["frame"]).convert("RGB").getpixel((540, w1 + 10))
+            if vh < wh:                                    # 가로 영상: 창 위쪽(제목 아래)으로 붙임
+                fw, fx, top = W, 0, w0 + 50
+            else:                                          # 정사각형: 조금 줄여서 댓글카드 자리를 만든다
+                fw = 886; fx = (W - fw) // 2; top = w0 + 10
+            fh = int(round(vh * fw / W / 2) * 2)
+            if "_cap_base" not in c:
+                c["_cap_base"] = c.get("cap_y", 1450)
+                old_top = w0 + (wh - vh) // 2
+                c["cap_y"] = int(top + (c["_cap_base"] - old_top) * fw / W)
+            c["video_top"], c["_vh"], c["_vx"] = top, fh, fx
+            c["card_y"] = top + fh + 22
+            c["card_scale"] = 0.78 if vh < wh else 0.70
+            vf = (f"[0:v]crop={cw}:{ch}:{cxs}:{cy},scale={fw}:{fh},pad={W}:{H}:{fx}:{top}:{fill},fps={FPS},setsar=1[v];")
         else:
             vf = f"[0:v]crop={cw}:{ch}:{cxs}:{cy},scale={W}:{vh},pad={W}:{H}:0:{top}:{c.get('bg', 'black')},fps={FPS},setsar=1[v];"
         fc = (vf +
@@ -1739,9 +1748,10 @@ def overlay(c, t):
         f = pfont(50)
         for k, r in enumerate(sorted(started)):    # 1위가 맨 위, 나온 순위만 이름 공개
             y = (top + 26 + k * 72) * SS
+            xr = (34 + c.get("_vx", 0)) * SS
             s = f"{r}." + (f" {c['rank_names'][r]}" if started[r] <= t else "")
             col = (255, 226, 0) if r == cur else (255, 255, 255)
-            d.text((34 * SS, y), s, font=f, fill=col, stroke_width=6 * SS, stroke_fill=(0, 0, 0))
+            d.text((xr, y), s, font=f, fill=col, stroke_width=6 * SS, stroke_fill=(0, 0, 0))
     for a, b, s in c.get("_badges", []):
         if a <= t < b and s:                       # 랭킹 순위 배지 (영상 왼쪽 위)
             f = pfont(64)
