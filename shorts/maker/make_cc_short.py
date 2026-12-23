@@ -1709,6 +1709,17 @@ def src_to_out(c):
     return c["_caps"]
 
 
+def rank_changes(c):
+    """순위가 바뀌는 시각 [(출력 시각, 순위)]."""
+    src_to_out(c)
+    out, prev = [], None
+    for st, r in c.get("_ranks", []):
+        if r != prev:
+            out.append((st, r))
+        prev = r
+    return out
+
+
 def overlay(c, t):
     img = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -1758,6 +1769,11 @@ def overlay(c, t):
             s = f"{r}." + (f" {c['rank_names'][r]}" if started[r] <= t else "")
             col = (255, 226, 0) if r == cur else (255, 255, 255)
             d.text((xr, y), s, font=f, fill=col, stroke_width=6 * SS, stroke_fill=(0, 0, 0))
+    for st, r in rank_changes(c):                  # 순위 바뀔 때 큰 순위 글자 1.3초 (톡 튀어나옴)
+        st = max(st, c.get("_hook_end", 0) if st < 0.5 else st)
+        if st <= t < st + 1.3:
+            p = ms.ease_out_back(min(1.0, (t - st) / 0.22))
+            center_text(d, c.get("cap_y", 1450) - 200, f"{r}위", 150 * max(0.3, p), (255, 226, 0), sw=10)
     for a, b, s in c.get("_badges", []):
         if a <= t < b and s:                       # 랭킹 순위 배지 (영상 왼쪽 위)
             f = pfont(64)
@@ -1833,6 +1849,22 @@ def main():
         os.replace(mixed, base)
     elif c.get("hook"):
         c["_hook_end"] = 1.8
+    ch = [st for st, _ in rank_changes(c)][(0 if c.get("whoosh_first") else 1):]
+    if ch and not c.get("no_whoosh"):              # 순위 넘어갈 때 휙 (대사 평균보다 6dB 작게, 직접 만든 소리)
+        wf = os.path.join(ROOT, "sfx", "whoosh.wav")
+        bm, wm = _mean_db(base), _mean_db(wf)
+        wv = 10 ** ((bm - 6 - wm) / 20) if bm is not None and wm is not None else 0.3
+        ins, fc = [], []
+        for k, st in enumerate(ch):
+            ins += ["-i", wf]
+            ms_ = max(0, int((st - 0.15) * 1000))
+            fc.append(f"[{k + 1}:a]aresample=48000,volume={wv:.3f},adelay={ms_}|{ms_}[w{k}]")
+        mixed = base + ".wh.mp4"
+        fc.append("[0:a]" + "".join(f"[w{k}]" for k in range(len(ch))) +
+                  f"amix=inputs={len(ch) + 1}:duration=first:normalize=0[a]")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", base, *ins, "-filter_complex", ";".join(fc),
+                        "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", mixed], check=True)
+        os.replace(mixed, base)
     dec = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-i", base, "-f", "rawvideo",
                             "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
     enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
