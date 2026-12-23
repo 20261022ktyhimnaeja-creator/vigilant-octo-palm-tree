@@ -359,7 +359,7 @@ def render_video():
                             "[0:v]format=gbrp[b];[1:v]format=gbrp[s];[b][s]blend=all_mode=screen,"
                             f"fade=t=in:d=0.6,fade=t=out:st={d-0.6:.2f}:d=0.6,format=yuv420p[v]",
                             "-map", "[v]", "-map", "2:a", "-t", f"{d:.3f}", "-r", str(FPS),
-                            "-c:v", "libx264", "-preset", "veryfast", "-crf", "30", "-g", "240",
+                            "-c:v", "libx264", "-preset", "veryfast", "-crf", "32", "-g", "240",
                             "-c:a", "aac", "-b:a", "160k", "-ar", "44100", seg], check=True)
         parts.append((seg, d))
         print("seg", i + 1, s["kr"], round(d, 1), flush=True)
