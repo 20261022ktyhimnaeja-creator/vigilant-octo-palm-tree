@@ -1913,7 +1913,6 @@ def hook_check(c):
     """후킹 규칙: 1.8초 안(약 16자), 제목과 같은 낱말 X(인물 이름 제외), 킥 누설 X는 사람이 본다."""
     h = c.get("hook")
     if not h:
-        print("⚠ hook(0초 후킹 한 줄)이 없습니다")
         return
     n = len(h.replace(" ", ""))
     if n > 16:
