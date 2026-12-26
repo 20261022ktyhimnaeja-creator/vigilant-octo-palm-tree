@@ -1894,7 +1894,7 @@ def picnic_bottom(c, d):
         center_text(d, y + 10, f"video by {c['video_by']}", 40, (120, 120, 120), weight="ExtraBold")
 
 
-def _yejja(key, clip, segs, title, caps=(), thumb=3.0, ranks=None, frame="frame06_short.png"):
+def _yejja(key, clip, segs, title, caps=(), thumb=3.0, ranks=None, frame="frame06_short.png", cw=1920, ch=1080):
     """예짜형(킥 한 방) 컬투쇼 UCC 공통 설정. ranks: 구간별 2(상황)/1(킥) = 댓글카드 묶음."""
     CONFIGS[key] = dict(
         src=os.path.join(ROOT, f"../clips/{clip}/src.mp4"),
@@ -1903,7 +1903,7 @@ def _yejja(key, clip, segs, title, caps=(), thumb=3.0, ranks=None, frame="frame0
         no_rank_list=True, no_whoosh=True,
         rank_cards={r: os.path.join(ROOT, f"../cards/{key}_r{r}.png") for r in (1, 2)},
         rank_names={2: '', 1: ''}, xfade=0.3,
-        crop_x=0, crop_w=1920, crop_y=0, crop_h=1080, video_top=656, cap_y=1130,
+        crop_x=0, crop_w=cw, crop_y=0, crop_h=ch, video_top=656, cap_y=1130,
         frame=os.path.join(ROOT, "../frames/" + frame), win=(420, 1500),
         title_y=150, card_y=1545, style="top5", bg="black", title=title,
         src_captions=list(caps), video_by="SBS Radio 에라오 컬투쇼 UCC",
@@ -1978,6 +1978,25 @@ _yejja("up1_yejja", "ucc_principal",
              (194.0, 196.4, '일단 박수를 치고 똥을 싸면... 아니지'),
              (196.5, 198.3, '전체 차렷!'), (198.4, 200.2, '움직이지 마!'),
              (200.3, 204.6, '유명해지고 박수를 받으면 그때 똥을 싸!')])
+
+_yejja("pb1_yejja", "pbg_radio",
+       [(1454.2, 1461.5), (1507.4, 1542.6)],
+       ('박보검이 요즘 꽂힌 노래 추천하자', '딘딘 혼자 김칫국 마신 이유ㅋㅋㅋ'), cw=1280, ch=720,
+       caps=[(1454.2, 1457.7, '보검 씨가 요즘 좋아하는 노래 궁금해요'),
+             (1457.8, 1461.5, '보검플리 10년 동안 전체 반복할게요~'),
+             (1507.4, 1510.4, '그리고 얼마 전에 나온 곡인데요'),
+             (1510.5, 1513.9, "박보검의 'On My Way'라고"),
+             (1514.0, 1516.4, '이 곡이 요즘 듣기 정말 좋아요'),
+             (1516.5, 1517.7, '아 그래요?'),
+             (1517.8, 1519.9, '야 나 진짜 무슨 생각했는 줄 알아?'),
+             (1520.0, 1521.6, '"얼마 전에 나온 노래인데요" 해서'),
+             (1521.7, 1526.6, '얼마 전에 딘딘의 「태양은 가득히」를 리메이크했었거든요'),
+             (1526.7, 1530.7, '그거 얘기하는 줄 알고 어떡하지 했는데… 다행이다'),
+             (1530.8, 1532.1, '이것까지 했으면 난 진짜…'),
+             (1532.2, 1534.6, '죄송해요 못 들었습니다 아직…'),
+             (1534.7, 1537.8, '알겠습니다… 태양은 가득히… 문차일드 노래 리메이크했는데…'),
+             (1537.9, 1540.9, "알겠습니다… 'On My Way' 좋습니다"),
+             (1541.0, 1542.6, '우리 청취자들은 저를 알아요')])
 
 
 def main():
