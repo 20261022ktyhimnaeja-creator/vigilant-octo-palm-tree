@@ -1819,7 +1819,7 @@ def overlay(c, t):
             a = max(a, hk)
         if a <= t < b:
             p = min(1.0, (t - a) / 0.08)           # 짧게 톡 튀어나오는 정도만
-            rich_line(d, c.get("cap_y", 1450), s, 70 * (0.9 + 0.1 * p), sw=8)
+            rich_line(d, c.get("cap_y", 1450), s, (CAP_SIZE if c.get("fixed_cap") else 70) * (0.9 + 0.1 * p), sw=8)
     if c.get("_ranks"):
         src_to_out(c)
         started = {}
@@ -1894,6 +1894,85 @@ def picnic_bottom(c, d):
         center_text(d, y + 10, f"video by {c['video_by']}", 40, (120, 120, 120), weight="ExtraBold")
 
 
+CAP_MAX = 17          # 자막 한 덩어리 최대 글자 수 (공백 포함) — 글자 크기를 일정하게 유지
+CAP_SIZE = 64
+
+
+def _load_words(path):
+    """stt 결과(word@시각 ...)를 [(시각, 단어)]로."""
+    out = []
+    if not os.path.exists(path):
+        return out
+    for line in open(path, errors="replace"):
+        for tok in line.split():
+            w, _, t = tok.rpartition("@")
+            try:
+                out.append((float(t), w))
+            except ValueError:
+                pass
+    return out
+
+
+def _chunk_text(part):
+    """긴 문장은 CAP_MAX 안팎의 비슷한 길이 덩어리로 자른다 (쉼표·마침표 뒤에서 끊는 걸 우선)."""
+    import itertools, math
+    words = part.split()
+    if len(part) <= CAP_MAX or len(words) < 2:
+        return [part] if part else []
+    best = None
+    for n in range(math.ceil(len(part) / CAP_MAX), min(len(words), math.ceil(len(part) / CAP_MAX) + 1) + 1):
+        for cut in itertools.combinations(range(1, len(words)), n - 1):
+            idx = (0,) + cut + (len(words),)
+            ch = [" ".join(words[idx[k]:idx[k + 1]]) for k in range(n)]
+            ls = [len(c) for c in ch]
+            sc = max(ls) + 3 * sum(max(0, l - CAP_MAX) for l in ls) + 6 * n
+            sc -= 3 * sum(1 for c in ch[:-1] if c[-1] in ",.?!…")
+            sc += 4 * sum(1 for l in ls if l <= 3)
+            if best is None or sc < best[0]:
+                best = (sc, ch)
+    return best[1]
+
+
+def split_caps(caps, words):
+    """자막을 말하는 순서/타이밍에 맞춰 짧게 나눈다.
+    ' / '(화자 바뀜)와 긴 문장을 덩어리로 자르고, 각 덩어리 시작 시각은 STT 단어 시각으로 맞춘다."""
+    out = []
+    for cap in caps:
+        a, b, s = cap[:3]
+        rest = tuple(cap[3:])
+        chunks = [c for part in s.split(" / ") for c in _chunk_text(part.strip())]
+        if len(chunks) <= 1:
+            out.append(cap)
+            continue
+        ws = [(t, w) for t, w in words if a - 0.05 <= t < b]
+        lens = [len(c.replace(" ", "")) for c in chunks]
+        tot = sum(lens)
+        starts, acc = [], 0
+        wl = [len(w) for _, w in ws]
+        wtot = sum(wl) or 1
+        for L in lens:
+            f = acc / tot
+            t0 = a + (b - a) * f
+            if ws:
+                cum = 0
+                for (t, w), l in zip(ws, wl):
+                    if cum / wtot >= f - 0.02:
+                        t0 = max(a, t)
+                        break
+                    cum += l
+            starts.append(t0)
+            acc += L
+        starts[0] = a
+        for i in range(1, len(starts)):
+            starts[i] = max(starts[i], starts[i - 1] + 0.8)
+        for i in range(len(starts) - 1, 0, -1):     # 끝을 넘어가지 않게 뒤에서부터 당김
+            starts[i] = max(a, min(starts[i], b - 0.8 * (len(starts) - i)))
+        for i, c in enumerate(chunks):
+            e = starts[i + 1] if i + 1 < len(chunks) else b
+            out.append((starts[i], max(e, starts[i] + 0.4), c) + rest)
+    return out
+
+
 def _yejja(key, clip, segs, title, caps=(), thumb=3.0, ranks=None, frame="frame06_short.png", cw=1920, ch=1080):
     """예짜형(킥 한 방) 컬투쇼 UCC 공통 설정. ranks: 구간별 2(상황)/1(킥) = 댓글카드 묶음."""
     CONFIGS[key] = dict(
@@ -1906,7 +1985,8 @@ def _yejja(key, clip, segs, title, caps=(), thumb=3.0, ranks=None, frame="frame0
         crop_x=0, crop_w=cw, crop_y=0, crop_h=ch, video_top=656, cap_y=1130,
         frame=os.path.join(ROOT, "../frames/" + frame), win=(420, 1500),
         title_y=150, card_y=1545, style="top5", bg="black", title=title,
-        src_captions=list(caps), video_by="SBS Radio 에라오 컬투쇼 UCC",
+        src_captions=split_caps(list(caps), _load_words(os.path.join(ROOT, f"../clips/{clip}/words.txt"))),
+        video_by="SBS Radio 에라오 컬투쇼 UCC", fixed_cap=True,
         thumb_at=thumb, credit_on_screen=False, credit="")
 
 
