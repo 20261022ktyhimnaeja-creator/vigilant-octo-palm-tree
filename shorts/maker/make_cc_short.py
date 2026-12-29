@@ -1794,6 +1794,31 @@ def src_to_out(c):
     return c["_caps"]
 
 
+def notes_out(c):
+    """해설 자막(우리 시선 한마디)을 원본 시간 → 결과 영상 시간으로."""
+    if "_notes" not in c:
+        out, off = [], 0.0
+        for i, seg in enumerate(c["segments"]):
+            sa, sb = seg[0], seg[1]
+            for a, b, txt in c.get("cnotes", []):
+                if sa - 0.05 <= a < sb:
+                    out.append((off + max(a, sa) - sa, off + min(b, sb) - sa, txt))
+            off += (sb - sa) - xf_at(c, i + 1)
+        c["_notes"] = sorted(out)
+    return c["_notes"]
+
+
+def note_box(d, y, s, size=46, fill=(20, 20, 20), box=(255, 222, 0)):
+    """해설 자막: 노란 말풍선 박스 + 검정 굵은 글씨 (대사 자막과 구분)."""
+    f = pfont(round(size), "Black")
+    bb = d.textbbox((0, 0), s, font=f)
+    tw, px, py = bb[2] - bb[0], 20 * SS, 10 * SS
+    x = W * SS / 2 - tw / 2
+    d.rounded_rectangle((x - px, y * SS + bb[1] - py, x + tw + px, y * SS + bb[3] + py), radius=14 * SS, fill=box,
+                        outline=(20, 20, 20), width=int(3 * SS))
+    d.text((x - bb[0], y * SS), s, font=f, fill=fill)
+
+
 def rank_changes(c):
     """순위가 바뀌는 시각 [(출력 시각, 순위)]."""
     src_to_out(c)
@@ -1839,6 +1864,9 @@ def overlay(c, t):
         if a <= t < b:
             p = min(1.0, (t - a) / 0.08)           # 짧게 톡 튀어나오는 정도만
             rich_line(d, c.get("cap_y", 1450), s, (CAP_SIZE if c.get("fixed_cap") else 70) * (0.9 + 0.1 * p), sw=8)
+    for a, b, txt in notes_out(c) if c.get("cnotes") else []:
+        if a <= t < b:
+            note_box(d, top + 24, txt, 46 * (0.85 + 0.15 * min(1.0, (t - a) / 0.1)))
     if c.get("_ranks"):
         src_to_out(c)
         started = {}
@@ -2002,7 +2030,7 @@ def split_caps(caps, words):
     return out
 
 
-def _yejja(key, clip, segs, title, caps=(), thumb=3.0, ranks=None, frame="frame06_short.png", cw=1920, ch=1080, crop=None):
+def _yejja(key, clip, segs, title, caps=(), thumb=3.0, ranks=None, frame="frame06_short.png", cw=1920, ch=1080, crop=None, notes=()):
     """예짜형(킥 한 방) 컬투쇼 UCC 공통 설정. ranks: 구간별 2(상황)/1(킥) = 댓글카드 묶음."""
     CONFIGS[key] = dict(
         src=os.path.join(ROOT, f"../clips/{clip}/src.mp4"),
@@ -2017,7 +2045,7 @@ def _yejja(key, clip, segs, title, caps=(), thumb=3.0, ranks=None, frame="frame0
         title_y=150, card_y=1545, style="qa" if title[0].rstrip().endswith("?") else "top5", bg="black", title=title,
         src_captions=split_caps(list(caps), _load_words(os.path.join(ROOT, f"../clips/{clip}/words.txt"))),
         video_by="SBS Radio 에라오 컬투쇼 UCC", fixed_cap=True,
-        thumb_at=thumb, credit_on_screen=False, credit="")
+        thumb_at=thumb, credit_on_screen=False, credit="", cnotes=list(notes))
 
 
 _yejja("ut1_yejja", "ucc_taxi",
@@ -2790,6 +2818,63 @@ _yejja("ksh4_yejja", "ksh2", [(261.8, 278.5), (315.0, 345.3)],
              (334.0, 338.8, '미소가 엄청 부드러우시다 / 웃음이 선하잖아'),
              (338.9, 342.4, '근데 밖에서 저렇게 좋아하는 건 좀…'),
              (342.5, 345.3, '우리가 백날 웃겨도 안 웃던 사람들이ㅋㅋㅋ')])
+
+_yejja("bsj1_yejja", "bsj1", [(764.0, 767.6), (769.9, 784.3), (785.8, 806.2), (818.8, 828.25)],
+       ('예능 12회만 넘기면 이서진?', '나도 모르게 열일 모드ㅋㅋ'), cw=1280, ch=720, crop=(330, 90, 604, 340),
+       caps=[(764.0, 767.6, '솔직히 우리 기획의도에서 벗어났어'),
+             (769.9, 773.9, '12회 넘어가니까 점점…'),
+             (774.0, 780.5, '나도 모르게 잘하고 싶어지는 거야'),
+             (780.6, 784.3, '이게 제일 큰 문제야'),
+             (785.8, 789.5, '나한테 노예근성이 있는 것 같아'),
+             (789.6, 795.3, '옛날부터 느꼈어 / 꽃보다 할배 때도 그랬고'),
+             (795.4, 801.6, '삼시세끼 때도 그랬고 / 하다 보면 길들여져'),
+             (801.7, 806.2, '그런 내 자신이 너무 싫어ㅋㅋ'),
+             (818.8, 822.4, '한번 그 모드 들어가면 / 리셋이 안 돼'),
+             (822.5, 826.0, '몸이 알아서 움직여'),
+             (826.1, 828.25, '그래서 시즌2가 위험해ㅋㅋ')],
+       notes=[(769.9, 773.9, '원래 기획: 투덜대며 대충 하기'),
+              (792.8, 801.6, '이 두 예능 장인이 하는 말ㅋㅋ'),
+              (822.5, 828.25, '이미 시즌2도 열일 중인 듯ㅋㅋ')])
+
+_yejja("gsc1_yejja", "gsc1", [(160.3, 171.1), (180.6, 208.4)],
+       ('20년 지기 이서진·한지민?', '만나자마자 말싸움 시작ㅋㅋ'), cw=1280, ch=720, crop=(140, 100, 1000, 270), ranks=[2, 1],
+       caps=[(160.3, 164.4, '(이서진) 화장하고 왔네? / 근데 왜 이렇게 떴어'),
+             (164.5, 166.9, '(한지민) 무슨 소리예요! 숍 다녀왔는데!'),
+             (167.0, 170.1, '대충 했나 보다~ / 다시 다녀와도 돼요?'),
+             (170.2, 171.1, '떴어 떴어ㅋㅋ'),
+             (180.6, 182.2, '(이서진) 입에 뭘 이렇게 묻혔어'),
+             (182.3, 184.0, '밥 먹고 왔다고요!'),
+             (184.1, 186.0, '고추장 먹었어? / 관심 왜 이렇게 많아요?'),
+             (186.1, 189.7, '그래서 뭐 먹었냐니까?'),
+             (189.8, 192.6, '빨갛게 묻었잖아 / 빨간 거 아니거든요?'),
+             (192.7, 197.5, '단무지야? / 아뇨 간장이요!'),
+             (197.6, 199.8, '(한지민) 비행기 자리 떨어뜨려 주세요'),
+             (199.9, 203.1, '옆자리면 탑승 거부할 거예요ㅋㅋ'),
+             (203.2, 206.0, '자세 좀 똑바로 앉아요 방송 중이에요'),
+             (206.1, 208.4, '(이서진) 이게 내 방송 자세야ㅋㅋㅋ')],
+       notes=[(167.0, 171.1, '20년 지기라 가능한 팩폭ㅋㅋ'),
+              (186.1, 197.5, '관심 폭발 오빠 모드ㅋㅋ'),
+              (206.1, 208.4, '본인은 진지함ㅋㅋㅋ')])
+CONFIGS["gsc1_yejja"]["cap_y"] = 1022          # 납작한 영상: 우리 자막을 영상 아래쪽 안에 둔다
+
+_yejja("isgs_yejja", "isgs", [(0.0, 18.0), (18.05, 28.8), (28.85, 39.6)],
+       ('이산 때 이서진·한지민?', '19년 후 현실 남매 됨ㅋㅋ'), cw=1280, ch=720, ranks=[2, 2, 1],
+       caps=[(1.6, 4.0, '(정조) 나를 믿거라 송연아'),
+             (4.1, 8.6, '무슨 일이 있어도 / 널 내 곁에 둘 것이다'),
+             (8.7, 12.9, '누구도 뭐라 못 하게 떳떳하게'),
+             (13.0, 18.0, '평생 내 곁에 머물게 할 것이야'),
+             (18.05, 20.6, '(이서진) 화장하고 왔네?'),
+             (20.7, 22.1, '근데 왜 이렇게 떴어'),
+             (22.2, 24.6, '(한지민) 숍 다녀왔거든요!'),
+             (24.7, 27.8, '대충 했나 보다~ / 다시 다녀와도 돼요?'),
+             (27.9, 28.8, '떴어 떴어ㅋㅋ'),
+             (28.85, 31.3, '(한지민) 비행기 자리 떨어뜨려 주세요'),
+             (31.4, 34.3, '옆자리면 탑승 거부할 거예요ㅋㅋ'),
+             (34.4, 37.2, '자세 좀 똑바로 앉아요 방송 중이에요'),
+             (37.3, 39.6, '(이서진) 이게 내 방송 자세야ㅋㅋㅋ')],
+       notes=[(0.0, 8.6, '2007년 MBC 「이산」 정조♥송연'),
+              (18.05, 24.6, '2026년 tvN 「그냥사람친구」'),
+              (31.4, 34.3, '곁에 두겠다던 그 송연이ㅋㅋ')])
 
 
 def main():
