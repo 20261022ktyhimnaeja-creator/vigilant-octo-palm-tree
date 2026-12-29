@@ -7,6 +7,7 @@
 
 사용법: python3 make_cc_short.py [설정이름]   (아래 CONFIGS에 추가)
 """
+import re
 import os
 import subprocess
 import sys
