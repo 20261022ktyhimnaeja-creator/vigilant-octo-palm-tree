@@ -1916,6 +1916,16 @@ def _load_words(path):
 def _chunk_text(part):
     """긴 문장은 CAP_MAX 안팎의 비슷한 길이 덩어리로 자른다 (쉼표·마침표 뒤에서 끊는 걸 우선)."""
     import itertools, math
+    import re as _re
+    m = _re.match(r"^(\([^)]*\))\s*(.*)$", part)
+    if m:                                       # 화자 표시는 글자 수에서 빼고 첫 덩어리에 붙임
+        global CAP_MAX
+        keep = CAP_MAX
+        CAP_MAX = max(8, keep - len(m.group(1)) // 2)   # 화자 표시가 붙는 첫 덩어리는 조금 짧게
+        first = _chunk_text(m.group(2))
+        CAP_MAX = keep
+        ch = first[:1] + (_chunk_text(" ".join(first[1:])) if len(first) > 1 else [])
+        return [m.group(1) + " " + ch[0]] + ch[1:] if ch else [m.group(1)]
     words = part.split()
     if len(part) <= CAP_MAX or len(words) < 2:
         return [part] if part else []
@@ -1927,7 +1937,7 @@ def _chunk_text(part):
             ls = [len(c) for c in ch]
             sc = max(ls) + 3 * sum(max(0, l - CAP_MAX) for l in ls) + 6 * n
             sc -= 3 * sum(1 for c in ch[:-1] if c[-1] in ",.?!…")
-            sc += 4 * sum(1 for l in ls if l <= 3)
+            sc += 6 * sum(1 for l in ls if l <= 5)
             if best is None or sc < best[0]:
                 best = (sc, ch)
     return best[1]
@@ -2685,6 +2695,17 @@ _yejja("jm3_yejja", "hjm", [(772.6, 810.4)],
              (803.6, 806.9, '(신하균) 아니 같이 먹고 싶어서 그런 거예요…'),
              (807.0, 808.6, '어이구~ / 그럼 부르셨어야죠'),
              (808.7, 810.4, '사진 말고 사람을 보냈어야죠ㅋㅋ')])
+
+_yejja("sj2_yejja", "lsj", [(1343.0, 1353.7), (1386.3, 1410.6)],
+       ('최화정이 말하는', '이서진의 슬픈 점ㅋㅋㅋ'), cw=1280, ch=720, crop=(110, 62, 1170, 658),
+       caps=[(1343.0, 1345.9, '(이서진) 그거 유튜브에서 한 거요'),
+             (1346.0, 1353.7, '근데 요즘 영화는 잘 몰라요. 80년 된 영화들만 맞힌 거예요'),
+             (1386.3, 1391.9, '(최화정) 근데 사람이 참 슬픈 게… 80년대에서 멈춰 있어'),
+             (1392.0, 1395.9, '그 전 건 영화든 스캔들이든 사전처럼 다 알아'),
+             (1396.0, 1398.9, '(라미란) 걸어 다니는 위키백과ㅋㅋ / 단, 7·80년대 한정'),
+             (1399.0, 1402.4, '누가 누구랑 사귀었는지까지 다 알아'),
+             (1402.5, 1406.3, '김구라 씨는 업데이트라도 계속 되지'),
+             (1406.4, 1410.6, '이 사람은 80년대 백과사전으로 한 번 붙여 놓으면 끝ㅋㅋ')])
 
 
 def main():
