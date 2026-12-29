@@ -2043,7 +2043,8 @@ def _yejja(key, clip, segs, title, caps=(), thumb=3.0, ranks=None, frame="frame0
         crop_w=(crop or (0, 0, cw, ch))[2], crop_h=(crop or (0, 0, cw, ch))[3], video_top=656, cap_y=1130,
         frame=os.path.join(ROOT, "../frames/" + frame), win=(420, 1500),
         title_y=150, card_y=1545, style="qa" if title[0].rstrip().endswith("?") else "top5", bg="black", title=title,
-        src_captions=split_caps(list(caps), _load_words(os.path.join(ROOT, f"../clips/{clip}/words.txt"))),
+        src_captions=split_caps([(a, b, re.sub(r"(^|/ )\([^)]{1,8}\)\s*", r"\1", t)) + tuple(r) for a, b, t, *r in caps],   # 화자 이름 표시 안 함
+                                 _load_words(os.path.join(ROOT, f"../clips/{clip}/words.txt"))),
         video_by="SBS Radio 에라오 컬투쇼 UCC", fixed_cap=True,
         thumb_at=thumb, credit_on_screen=False, credit="", cnotes=list(notes))
 
