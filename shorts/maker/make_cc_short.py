@@ -1973,7 +1973,7 @@ def split_caps(caps, words):
     return out
 
 
-def _yejja(key, clip, segs, title, caps=(), thumb=3.0, ranks=None, frame="frame06_short.png", cw=1920, ch=1080):
+def _yejja(key, clip, segs, title, caps=(), thumb=3.0, ranks=None, frame="frame06_short.png", cw=1920, ch=1080, crop=None):
     """예짜형(킥 한 방) 컬투쇼 UCC 공통 설정. ranks: 구간별 2(상황)/1(킥) = 댓글카드 묶음."""
     CONFIGS[key] = dict(
         src=os.path.join(ROOT, f"../clips/{clip}/src.mp4"),
@@ -1982,7 +1982,8 @@ def _yejja(key, clip, segs, title, caps=(), thumb=3.0, ranks=None, frame="frame0
         no_rank_list=True, no_whoosh=True,
         rank_cards={r: os.path.join(ROOT, f"../cards/{key}_r{r}.png") for r in (1, 2)},
         rank_names={2: '', 1: ''}, xfade=0.3,
-        crop_x=0, crop_w=cw, crop_y=0, crop_h=ch, video_top=656, cap_y=1130,
+        crop_x=(crop or (0, 0, cw, ch))[0], crop_y=(crop or (0, 0, cw, ch))[1],
+        crop_w=(crop or (0, 0, cw, ch))[2], crop_h=(crop or (0, 0, cw, ch))[3], video_top=656, cap_y=1130,
         frame=os.path.join(ROOT, "../frames/" + frame), win=(420, 1500),
         title_y=150, card_y=1545, style="top5", bg="black", title=title,
         src_captions=split_caps(list(caps), _load_words(os.path.join(ROOT, f"../clips/{clip}/words.txt"))),
@@ -2648,8 +2649,25 @@ _yejja("jm1_yejja", "hjm", [(1393.7, 1436.6)],
              (1421.5, 1430.6, '저는 조카 얘기, 언니 얘기 다 하는데… 그동안 제 얘기만 했네요'),
              (1430.7, 1436.6, '두 분이 알게 된 지 20년인데 / "여동생 있는 거 오늘 알았습니다"ㅋㅋㅋ')])
 
-_yejja("jm2_yejja", "bhjm", [(146.0, 158.7), (174.5, 205.3)],
-       ('"예뻐서 참고 살아요" 이진욱 말에', '한지민 표정ㅋㅋㅋ'), cw=1920, ch=1080, caps=())
+_yejja("jm2_yejja", "bhjm", [(146.0, 158.7), (174.5, 187.5), (189.2, 205.3)],
+       ('"예뻐서 참고 살아요" 이진욱 말에', '한지민 표정ㅋㅋㅋ'), cw=1920, ch=1080, crop=(370, 255, 960, 540),
+       caps=[(146.0, 148.3, '(이진욱) 사장님, 저희 결혼해요'),
+             (148.4, 151.4, '(사장님) 결혼? 언제?! / (이진욱) 그래서 지금 찍는 거예요'),
+             (151.5, 154.5, '(사장님) 에이~ 그건 아닌 것 같은데 / (한지민) 왜요?!'),
+             (154.6, 156.0, '(한지민) 저희 결혼 못 하게 생겼어요?'),
+             (156.0, 158.7, '(사장님) 하긴 하겠는데… 다음 달은 아니야ㅋㅋ'),
+             (174.5, 177.9, '(한지민) 그럼 저는요? 잘 먹게 생겼죠?'),
+             (178.0, 179.2, '(이진욱) 이모님, 이 사람이랑 결혼해도 돼요?'),
+             (179.3, 181.3, '(한지민) 저 새침해 보여요?! / (사장님) 까탈스러울 것 같아~'),
+             (181.4, 183.2, '(한지민) 까탈… 스럽다고요??'),
+             (183.3, 185.1, '(이진욱) 와 사장님 관상 보시네'),
+             (185.2, 187.5, '제가 고생이 많습니다…'),
+             (189.2, 190.3, '(한지민) 제가 그렇게 보여요?'),
+             (190.4, 193.1, '(이진욱) 예뻐서 그냥 참고 사는 거예요'),
+             (193.2, 196.3, '예쁘면 다 용서되죠 / (사장님) 그건 감수해야지~'),
+             (196.4, 199.8, '(사장님) 까탈스럽다는 게 아니고~ 그냥 그렇다고ㅋㅋ'),
+             (199.9, 202.7, '(한지민) 저 그 정도는 아닌데…'),
+             (202.8, 205.3, '(이진욱) 아무튼! 잘 어울린대요ㅋㅋ')])
 
 
 def main():
