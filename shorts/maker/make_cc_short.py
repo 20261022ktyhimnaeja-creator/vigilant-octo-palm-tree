@@ -1642,7 +1642,15 @@ def build_base(c, path):
         fin = 0.12 if (i == 0 or not xf) else 0.01
         fout = c.get("end_fade", 0.15) if i == len(segs) - 1 else (0.12 if not xf else 0.01)
         cxs = sc.get('crop_x', '(in_w-' + str(cw) + ')/2')
-        if c.get("win"):                                   # 쇼츠틀: 흐림 없이 틀 바탕색, 영상은 제목 바로 아래, 댓글카드는 영상 바로 밑
+        if c.get("layout") == "pop":                       # 터지는 쇼츠형: 검정 바탕, 영상 꽉 차게, 제목 바로 아래
+            fw, fx, top = W, 0, c.get("pop_top", 430)
+            fh = int(round(vh * fw / W / 2) * 2)
+            c["video_top"], c["_vh"], c["_vx"] = top, fh, fx
+            c["cap_y"] = c.get("pop_cap") or top + fh - 115
+            c["card_y"] = top + fh + 26
+            c["card_scale"] = 0.8
+            vf = (f"[0:v]crop={cw}:{ch}:{cxs}:{cy},scale={fw}:{fh},pad={W}:{H}:{fx}:{top}:black,fps={FPS},setsar=1[v];")
+        elif c.get("win"):                                 # 쇼츠틀: 흐림 없이 틀 바탕색, 영상은 제목 바로 아래, 댓글카드는 영상 바로 밑
             w0, w1 = c["win"]
             wh = w1 - w0
             fill = "0x%02X%02X%02X" % Image.open(c["frame"]).convert("RGB").getpixel((540, w1 + 10))
@@ -1752,6 +1760,29 @@ def rich_line(d, y, s, size, sw=7):
         x += w
 
 
+def cap_box(d, y, s, size=58):
+    """터지는 쇼츠형 대사 자막: 검정 반투명 둥근 박스 + 흰 글씨, *강조*는 노랑."""
+    parts, hl = [], False
+    for chunk in s.split("*"):
+        if chunk:
+            parts.append((chunk, hl))
+        hl = not hl
+    f = pfont(size)
+    ws = [d.textbbox((0, 0), c, font=f)[2] for c, _ in parts]
+    if sum(ws) > 960 * SS:
+        size = size * 960 * SS / sum(ws)
+        f = pfont(round(size))
+        ws = [d.textbbox((0, 0), c, font=f)[2] for c, _ in parts]
+    bb = d.textbbox((0, 0), "가", font=f)
+    tw, px, py = sum(ws), 26 * SS, 14 * SS
+    x = W * SS / 2 - tw / 2
+    d.rounded_rectangle((x - px, y * SS + bb[1] - py, x + tw + px, y * SS + bb[3] + py), radius=16 * SS,
+                        fill=(0, 0, 0, 215))
+    for (c, h), w in zip(parts, ws):
+        d.text((x, y * SS), c, font=f, fill=(255, 226, 0) if h else (255, 255, 255))
+        x += w
+
+
 def hl_line(d, y, s, size, key, sw=6):
     """한 줄 안에서 key(예: TOP5)만 빨간색, 나머지 흰색."""
     a, k, b = s.partition(key)                  # key가 없으면 전부 흰색 (예짜형 제목)
@@ -1836,7 +1867,16 @@ def overlay(c, t):
     d = ImageDraw.Draw(img)
     l1, l2 = c["title"]
     top = c.get("video_top", 520)
-    if c.get("style") == "picnic":
+    if c.get("layout") == "pop":
+        # 터지는 쇼츠형 제목: 채널 꼬리표 + 흰 첫 줄 + (질문형이면 하늘색 띠 / 아니면 노란) 둘째 줄
+        f = pfont(34, "Bold")
+        d.text((48 * SS, (top - 345) * SS), "웃음더하기", font=f, fill=(255, 226, 0))
+        center_text(d, top - 275, l1, 84, (255, 255, 255))
+        if c.get("style") == "qa":
+            band_text(d, top - 150, l2, 84)
+        else:
+            center_text(d, top - 150, l2, 88, (255, 226, 0))
+    elif c.get("style") == "picnic":
         # 예능 클립 채널 스타일: 흰 배경 + 검정 첫 줄 + 컬러(두꺼운 테두리) 둘째 줄, ㅋㅋ로 끝
         center_text(d, top - 300, l1, 88, (17, 17, 17))
         center_text(d, top - 185, l2, 100, c.get("accent", (255, 40, 120)), sw=7)
@@ -1864,7 +1904,10 @@ def overlay(c, t):
             a = max(a, hk)
         if a <= t < b:
             p = min(1.0, (t - a) / 0.08)           # 짧게 톡 튀어나오는 정도만
-            rich_line(d, c.get("cap_y", 1450), s, (CAP_SIZE if c.get("fixed_cap") else 70) * (0.9 + 0.1 * p), sw=8)
+            if c.get("layout") == "pop":
+                cap_box(d, c["cap_y"], s, 58 * (0.94 + 0.06 * p))
+            else:
+                rich_line(d, c.get("cap_y", 1450), s, (CAP_SIZE if c.get("fixed_cap") else 70) * (0.9 + 0.1 * p), sw=8)
     for a, b, txt in notes_out(c) if c.get("cnotes") else []:
         if a <= t < b:
             note_box(d, top + 24, txt, 46 * (0.85 + 0.15 * min(1.0, (t - a) / 0.1)))
@@ -2047,7 +2090,8 @@ def _yejja(key, clip, segs, title, caps=(), thumb=3.0, ranks=None, frame="frame0
         src_captions=split_caps([(a, b, re.sub(r"(^|/ )\([^)]{1,8}\)\s*", r"\1", t)) + tuple(r) for a, b, t, *r in caps],   # 화자 이름 표시 안 함
                                  _load_words(os.path.join(ROOT, f"../clips/{clip}/words.txt"))),
         video_by="SBS Radio 에라오 컬투쇼 UCC", fixed_cap=True,
-        thumb_at=thumb, credit_on_screen=False, credit="", cnotes=list(notes))
+        thumb_at=thumb, credit_on_screen=False, credit="", cnotes=list(notes), layout="pop")
+    CONFIGS[key].pop("frame")    # 터지는 쇼츠형: 틀 PNG 없이 검정 바탕
 
 
 _yejja("ut1_yejja", "ucc_taxi",
@@ -2898,7 +2942,7 @@ _yejja("gsq_yejja", "gsq", [(0.0, 10.8), (10.8, 38.6)],
              (16.3, 27.7, '관심 폭발 오빠 모드ㅋㅋ'),
              (36.3, 38.6, '본인은 진지함ㅋㅋㅋ')])
 CONFIGS["gsq_yejja"]["xfade"] = [0.0]
-CONFIGS["gsq_yejja"]["cap_y"] = 1273
+CONFIGS["gsq_yejja"]["crop_h"] = 756   # 정사각 리프레임의 아래 검정 띠는 잘라냄
 _yejja("isq_yejja", "isq", [(0.0, 18.05), (18.05, 28.85), (45.85, 56.65)],
        ('이산 때 이서진·한지민?', '19년 후 현실 남매 됨ㅋㅋ'), cw=1080, ch=1080, ranks=[2, 2, 1],
        caps=[(1.6, 4.0, '(정조) 나를 믿거라 송연아'),
@@ -2916,7 +2960,7 @@ _yejja("isq_yejja", "isq", [(0.0, 18.05), (18.05, 28.85), (45.85, 56.65)],
        notes=[(0.0, 8.6, '2007년 MBC 「이산」 정조♥송연'),
              (18.05, 24.55, '2026년 tvN 「그냥사람친구」'),
              (48.15, 51.35, '곁에 두겠다던 그 송연이ㅋㅋ')])
-CONFIGS["isq_yejja"]["cap_y"] = 1273
+CONFIGS["isq_yejja"]["crop_h"] = 756   # 정사각 리프레임의 아래 검정 띠는 잘라냄
 
 _yejja("gs2q_yejja", "gs2q", [(0.0, 19.6)],
        ('기차에서 손 뜯는 이서진?', '한지민 잔소리 폭격ㅋㅋ'), cw=1080, ch=1080, ranks=[1],
@@ -2932,7 +2976,7 @@ _yejja("gs2q_yejja", "gs2q", [(0.0, 19.6)],
        notes=[(0.0, 3.3, '금쪽이 관리 시작ㅋㅋ'),
               (10.9, 13.9, '나름의 위생 기준ㅋㅋ'),
               (16.6, 19.6, '이 당당함 무엇ㅋㅋㅋ')])
-CONFIGS["gs2q_yejja"]["cap_y"] = 1273
+CONFIGS["gs2q_yejja"]["crop_h"] = 756   # 정사각 리프레임의 아래 검정 띠는 잘라냄
 
 
 def main():
