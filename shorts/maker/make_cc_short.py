@@ -1717,6 +1717,20 @@ def center_text(d, y, s, size, fill, stroke=(0, 0, 0), sw=0, weight="Black", max
            stroke_width=int(sw * SS), stroke_fill=stroke)
 
 
+def band_text(d, y, s, size, fill=(0, 0, 0), band=(92, 225, 240), padx=22, pady=10, maxw=1000):
+    """하늘색 띠 위 검정 글씨 (비서진형 제목 둘째 줄)."""
+    f = pfont(size, "Black")
+    bb = d.textbbox((0, 0), s, font=f)
+    if bb[2] - bb[0] > (maxw - 2 * padx) * SS:
+        size = size * (maxw - 2 * padx) * SS / (bb[2] - bb[0])
+        f = pfont(round(size), "Black")
+        bb = d.textbbox((0, 0), s, font=f)
+    tw = bb[2] - bb[0]
+    x = W * SS / 2 - tw / 2
+    d.rectangle((x - padx * SS, y * SS + bb[1] - pady * SS, x + tw + padx * SS, y * SS + bb[3] + pady * SS), fill=band)
+    d.text((x - bb[0], y * SS), s, font=f, fill=fill)
+
+
 def rich_line(d, y, s, size, sw=7):
     """*강조*만 노란색, 나머지 흰색 + 검은 외곽선 (숏츠 대사 자막 스타일)."""
     parts, hl = [], False
@@ -1801,6 +1815,11 @@ def overlay(c, t):
         center_text(d, top - 300, l1, 88, (17, 17, 17))
         center_text(d, top - 185, l2, 100, c.get("accent", (255, 40, 120)), sw=7)
         picnic_bottom(c, d)
+    elif c.get("style") == "qa":
+        # 비서진형: 흰 질문 줄 + 하늘색 띠 위 검정 답 줄
+        ty = c.get("title_y", top - 250)
+        center_text(d, ty, l1, 80, (255, 255, 255), sw=4)
+        band_text(d, ty + 118, l2, 84)
     elif c.get("style") == "top5":
         # 퇴근후에식: 검정 배경, 노란 첫 줄 + 흰 둘째 줄(TOPn만 빨강), 아주 두꺼운 고딕
         ty = c.get("title_y", top - 250)
@@ -1995,7 +2014,7 @@ def _yejja(key, clip, segs, title, caps=(), thumb=3.0, ranks=None, frame="frame0
         crop_x=(crop or (0, 0, cw, ch))[0], crop_y=(crop or (0, 0, cw, ch))[1],
         crop_w=(crop or (0, 0, cw, ch))[2], crop_h=(crop or (0, 0, cw, ch))[3], video_top=656, cap_y=1130,
         frame=os.path.join(ROOT, "../frames/" + frame), win=(420, 1500),
-        title_y=150, card_y=1545, style="top5", bg="black", title=title,
+        title_y=150, card_y=1545, style="qa" if title[0].rstrip().endswith("?") else "top5", bg="black", title=title,
         src_captions=split_caps(list(caps), _load_words(os.path.join(ROOT, f"../clips/{clip}/words.txt"))),
         video_by="SBS Radio 에라오 컬투쇼 UCC", fixed_cap=True,
         thumb_at=thumb, credit_on_screen=False, credit="")
@@ -2718,6 +2737,16 @@ _yejja("sj3_yejja", "lsj", [(1430.5, 1470.3)],
              (1461.8, 1465.4, '(이서진) …멀리 하세요 / 그럼 본인 표현으로 해보세요'),
              (1465.5, 1467.7, '츤데레 말고 뭐라고 하면 돼요?'),
              (1467.8, 1470.3, '"안 그런 척해 드려요"ㅋㅋㅋ')])
+
+_yejja("sj4_yejja", "lsj", [(1008.3, 1036.0)],
+       ('러블리한 사람이 떠나면?', '가면 가는 거라는 이서진ㅋㅋ'), cw=1280, ch=720, crop=(110, 62, 1170, 658), ranks=[1],
+       caps=[(1008.3, 1014.3, '(최화정) 서진 씨는 사랑하는 사람 앞에선'),
+             (1014.4, 1017.4, '애교 많고 러블리한 편? / (이서진) 제가요?'),
+             (1017.5, 1024.9, '아뇨. 러블리한 사람을 좋아하죠'),
+             (1025.0, 1025.6, '제가 안 그러니까'),
+             (1025.7, 1029.8, '(최화정) 본인은 가만히 있으면 그 사람 떠나지~'),
+             (1029.9, 1032.2, '(이서진) 가면 가는 거고'),
+             (1032.3, 1036.0, '(최화정) 아니 붙잡아야지ㅋㅋㅋ')])
 
 
 def main():
