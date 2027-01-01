@@ -2088,7 +2088,7 @@ def _yejja(key, clip, segs, title, caps=(), thumb=3.0, ranks=None, frame="frame0
         src_captions=split_caps([(a, b, re.sub(r"(^|/ )\([^)]{1,8}\)\s*", r"\1", t)) + tuple(r) for a, b, t, *r in caps],   # 화자 이름 표시 안 함
                                  _load_words(os.path.join(ROOT, f"../clips/{clip}/words.txt"))),
         video_by="SBS Radio 에라오 컬투쇼 UCC", fixed_cap=True,
-        thumb_at=thumb, credit_on_screen=False, credit="", cnotes=list(notes), layout="pop")
+        thumb_at=thumb, credit_on_screen=False, credit="", cnotes=[], layout="pop")
     CONFIGS[key].pop("frame")    # 터지는 쇼츠형: 틀 PNG 없이 검정 바탕
 
 
